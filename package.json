@@ -23,7 +23,8 @@
     "bcryptjs": "^3.0.3",
     "mysql2": "^3.24.6",
     "nodemailer": "^10.2.1",
-    "nuxt": "^4.6.4",
+    "nuxt": "^4.7.0",
+    "ofetch": "^1.5.1",
     "tailwindcss": "^4.3.3"
   },
   "devDependencies": {
