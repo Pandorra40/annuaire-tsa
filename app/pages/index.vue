@@ -228,18 +228,13 @@ function scrollToAnnuaire() {
              l'écran et coupait mal. Il reste grand, il s'adapte simplement. -->
         <h1 class="titre-hero font-black leading-tight mb-6 tracking-tight text-gray-900 mx-auto" style="font-size: clamp(2.5rem, 5.5vw, 4.5rem); text-wrap: balance; max-width: 20ch">
           Trouvez un
-          <!-- Arc-en-ciel volontaire ; stops assombris pour le contraste (classe CSS). -->
+          <!-- Arc-en-ciel volontaire — ancien radiant (classe CSS). -->
           <span class="text-degrade-hero">spécialiste en autisme</span>
           par ville ou métier
         </h1>
 
-        <p class="text-gray-700 text-xl max-w-2xl mx-auto mb-4 leading-relaxed">
+        <p class="text-gray-700 text-xl max-w-2xl mx-auto mb-10 leading-relaxed">
           Psychologues, neuropsychologues, orthophonistes, ergothérapeutes et psychomotriciens spécialisés en autisme et TSA.
-        </p>
-        <p class="text-gray-600 text-base max-w-2xl mx-auto mb-10 leading-relaxed">
-          Annuaire collaboratif et gratuit : cherchez par ville, département ou métier (plusieurs mots = tous requis), filtrez par âge ou téléconsultation, puis vérifiez le praticien (RPPS, cabinet).
-          Pour un parcours de diagnostic, consultez aussi les
-          <NuxtLink to="/cra" class="text-indigo-700 font-semibold underline-offset-2 hover:underline">Centres Ressources Autisme (CRA)</NuxtLink>.
         </p>
 
         <!-- La recherche vit DANS le hero : c'est elle le contenu principal.

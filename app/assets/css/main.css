@@ -114,11 +114,10 @@ h1, h2, h3 {
 }
 
 /* Transitions douces pour le mode sombre.
-   scroll-padding : header sticky (h-16) + bandeau YMYL (~3–4 rem selon
-   largeur) — les ancres (#annuaire, skip-link) ne passent plus sous le chrome. */
+   scroll-padding : header sticky (h-16) — le bandeau YMYL est en pied de page. */
 html {
   transition: background-color 0.2s ease, color 0.2s ease;
-  scroll-padding-block-start: 8.5rem;
+  scroll-padding-block-start: 5rem;
 }
 
 /* Améliore le rendu du texte */
@@ -279,10 +278,9 @@ html.contraste .notes-content blockquote { border-left-color: #000000; color: #0
   }
 }
 
-/* Titres hero en dégradé : stops plus foncés pour viser ~AA sur grand texte,
-   tout en gardant l’arc-en-ciel volontaire du site. */
+/* Titre hero : ancien radiant (arc-en-ciel vif, identité du logo). */
 .text-degrade-hero {
-  background-image: linear-gradient(90deg, #b91c1c 0%, #c2410c 18%, #a16207 36%, #15803d 54%, #1d4ed8 72%, #6d28d9 100%);
+  background-image: linear-gradient(90deg, #f87171 0%, #fb923c 20%, #fbbf24 40%, #4ade80 60%, #60a5fa 80%, #a78bfa 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;

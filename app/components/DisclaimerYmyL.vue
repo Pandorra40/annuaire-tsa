@@ -9,7 +9,7 @@ const surAssociation = computed(() =>
 
 <template>
   <aside
-    class="border-b border-amber-200 bg-amber-50 text-amber-950"
+    class="border-t border-amber-200 bg-amber-50 text-amber-950"
     role="note"
     aria-label="Information importante"
   >
