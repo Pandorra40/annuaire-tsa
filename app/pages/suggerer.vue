@@ -260,7 +260,7 @@ async function soumettre() {
             ⚠️ {{ error }}
           </div>
 
-          <section class="bg-gray-50 border border-gray-200 border-l-4 border-l-indigo-500 rounded-r-2xl p-5" aria-labelledby="regles-admission">
+          <section class="bg-gray-50 border border-gray-200 rounded-2xl p-5" aria-labelledby="regles-admission">
             <template v-if="!falcMode">
               <h2 id="regles-admission" class="font-bold text-gray-900 mb-2">Conditions pour être publié</h2>
               <p class="text-sm text-gray-700 leading-relaxed">
@@ -396,6 +396,14 @@ async function soumettre() {
                 </template>
                 <template v-else>
                   11 chiffres (RPPS) ou 9 chiffres (ADELI). Les deux sont acceptés. Sans ce numéro, la suggestion est refusée.
+                  Où le trouver : sur une ordonnance, une feuille de soins, la carte professionnelle, ou sur
+                  <a
+                    href="https://annuaire.sante.fr/"
+                    target="_blank"
+                    rel="noopener"
+                    class="underline hover:text-gray-700"
+                  >annuaire.sante.fr</a>
+                  (recherche par nom et ville).
                 </template>
               </p>
             </div>
@@ -574,7 +582,7 @@ async function soumettre() {
                 >
                 <p v-if="erreursChamps.contact_auteur" id="contact-auteur-erreur" class="text-xs text-red-600 mt-2">{{ erreursChamps.contact_auteur }}</p>
               </div>
-              <p id="contact-auteur-aide" class="text-sm text-gray-600 leading-relaxed bg-gray-50 border-l-4 border-l-indigo-400 rounded-r-xl px-4 py-3">
+              <p id="contact-auteur-aide" class="text-sm text-gray-600 leading-relaxed bg-gray-50 border border-gray-200 rounded-xl px-4 py-3">
                 Si un renseignement manque, ou si la suggestion ne peut pas être publiée, je vous l’écris à cette adresse. Elle n’apparaît pas sur le site.
               </p>
             </div>

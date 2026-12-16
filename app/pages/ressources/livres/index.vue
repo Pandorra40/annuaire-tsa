@@ -136,7 +136,7 @@ const loadingNewReleases = computed(() =>
         </div>
         <h1 class="text-4xl sm:text-6xl font-black leading-tight mb-5 tracking-tight text-gray-900">
           Trouvez le bon<br />
-          <span style="background: linear-gradient(90deg, #f87171 0%, #fb923c 25%, #fbbf24 50%, #4ade80 75%, #60a5fa 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">livre sur le TSA</span>
+          <span class="text-degrade-hero">livre sur le TSA</span>
         </h1>
         <p class="text-gray-500 text-lg max-w-2xl mx-auto mb-8 leading-relaxed">
           Sélection collaborative et gratuite de livres sur le trouble du spectre autistique — grands classiques et dernières parutions.
@@ -191,8 +191,16 @@ const loadingNewReleases = computed(() =>
         </div>
 
         <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          <div v-for="livre in classiques" :key="livre.id"
-            class="bg-amber-50 rounded-2xl border border-amber-100 p-5 hover:shadow-md hover:-translate-y-1 transition-all duration-200">
+          <component
+            :is="livre.lien ? 'a' : 'div'"
+            v-for="livre in classiques"
+            :key="livre.id"
+            v-bind="livre.lien
+              ? { href: livre.lien, target: '_blank', rel: 'noopener', 'aria-label': `Voir « ${livre.titre} »` }
+              : {}"
+            class="bg-amber-50 rounded-2xl border border-amber-100 p-5 hover:shadow-md hover:-translate-y-1 transition-all duration-200 block"
+            :class="livre.lien ? 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600' : ''"
+          >
             <div class="flex gap-3">
               <div class="w-14 h-20 rounded-xl flex items-center justify-center text-2xl font-black text-white shrink-0 shadow-sm" style="background: linear-gradient(135deg, #fb923c, #f59e0b)">
                 {{ livre.titre.charAt(0).toUpperCase() }}
@@ -204,9 +212,10 @@ const loadingNewReleases = computed(() =>
                 <div class="mt-3">
                   <span v-if="livre.categorie" class="px-2 py-0.5 bg-white/80 text-amber-700 text-xs font-medium rounded-full" :class="livre.categorie === 'bd' ? 'uppercase' : 'capitalize'">{{ livre.categorie }}</span>
                 </div>
+                <p v-if="livre.lien" class="text-xs font-semibold text-indigo-600 mt-2">Voir la fiche →</p>
               </div>
             </div>
-          </div>
+          </component>
         </div>
       </div>
     </section>
@@ -231,8 +240,16 @@ const loadingNewReleases = computed(() =>
         </div>
 
         <div v-else-if="newReleases && newReleases.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          <div v-for="(livre, i) in newReleases" :key="i"
-            class="bg-white rounded-2xl border border-gray-200 p-5 hover:shadow-md hover:-translate-y-1 transition-all duration-200">
+          <component
+            :is="livre.lien ? 'a' : 'div'"
+            v-for="(livre, i) in newReleases"
+            :key="i"
+            v-bind="livre.lien
+              ? { href: livre.lien, target: '_blank', rel: 'noopener', 'aria-label': `Voir « ${livre.titre} » sur le catalogue BnF` }
+              : {}"
+            class="bg-white rounded-2xl border border-gray-200 p-5 hover:shadow-md hover:-translate-y-1 transition-all duration-200 block"
+            :class="livre.lien ? 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600' : ''"
+          >
             <div class="flex gap-3">
               <div class="w-14 h-20 rounded-xl flex items-center justify-center text-2xl font-black text-white shrink-0 shadow-sm" style="background: linear-gradient(135deg, #6366f1, #8b5cf6)">
                 {{ livre.titre.charAt(0).toUpperCase() }}
@@ -248,9 +265,10 @@ const loadingNewReleases = computed(() =>
                 <div class="flex flex-wrap gap-1 mt-2">
                   <span v-for="tag in livre.tags" :key="tag" class="px-2 py-0.5 bg-indigo-50 text-indigo-700 text-xs font-medium rounded-full">{{ tag }}</span>
                 </div>
+                <p v-if="livre.lien" class="text-xs font-semibold text-indigo-600 mt-2">Catalogue BnF →</p>
               </div>
             </div>
-          </div>
+          </component>
         </div>
       </div>
     </section>

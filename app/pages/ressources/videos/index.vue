@@ -23,6 +23,8 @@ const { fetchVideos } = useApi()
 const { data: prerendues, status } = await useAsyncData('videos', fetchVideos)
 
 const fraiches = ref<Video[] | null>(null)
+// Évite le flash « aucune chaîne » avant la relecture client si le prérendu est vide.
+const rafraichi = ref(false)
 
 onMounted(async () => {
   try {
@@ -30,6 +32,8 @@ onMounted(async () => {
     if (reponse) fraiches.value = reponse
   } catch {
     // Réseau indisponible : on garde la liste du prérendu, déjà affichée.
+  } finally {
+    rafraichi.value = true
   }
 })
 
@@ -51,9 +55,12 @@ const filtrees = computed(() => videos.value.filter((v: Video) => correspond(v))
 const chaines = computed(() => filtrees.value.filter(v => v.type === 'chaine'))
 const clips = computed(() => filtrees.value.filter(v => v.type === 'video'))
 
-const chargement = computed(() =>
-  (status.value === 'pending' || status.value === 'idle') && !videos.value.length
-)
+const chargement = computed(() => {
+  if (videos.value.length) return false
+  if (status.value === 'pending' || status.value === 'idle') return true
+  // Côté client : attendre la fin du refresh avant d’afficher un empty state.
+  return import.meta.client && !rafraichi.value
+})
 
 // Initiales de la chaîne, à la place d'un avatar distant : héberger des images
 // supposerait un dossier accessible en écriture, et les charger depuis Google
@@ -87,7 +94,7 @@ function degrade(nom: string) {
         </div>
         <h1 class="text-4xl sm:text-6xl font-black leading-tight mb-5 tracking-tight text-gray-900">
           Comprendre l'autisme<br />
-          <span style="background: linear-gradient(90deg, #f472b6 0%, #a78bfa 50%, #60a5fa 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">en vidéo</span>
+          <span class="text-degrade-hero-video">en vidéo</span>
         </h1>
         <p class="text-gray-500 text-lg max-w-2xl mx-auto leading-relaxed">
           Des chaînes et des vidéos choisies une par une. Tout le monde n'a pas le temps

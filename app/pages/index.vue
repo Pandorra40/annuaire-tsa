@@ -228,8 +228,8 @@ function scrollToAnnuaire() {
              l'écran et coupait mal. Il reste grand, il s'adapte simplement. -->
         <h1 class="titre-hero font-black leading-tight mb-6 tracking-tight text-gray-900 mx-auto" style="font-size: clamp(2.5rem, 5.5vw, 4.5rem); text-wrap: balance; max-width: 20ch">
           Trouvez un
-          <!-- Dégradé clair d’origine (volontaire) : ne pas le remplacer par un aplats contraste. -->
-          <span style="background: linear-gradient(90deg, #f87171 0%, #fb923c 20%, #fbbf24 40%, #4ade80 60%, #60a5fa 80%, #a78bfa 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">spécialiste en autisme</span>
+          <!-- Arc-en-ciel volontaire ; stops assombris pour le contraste (classe CSS). -->
+          <span class="text-degrade-hero">spécialiste en autisme</span>
           par ville ou métier
         </h1>
 
@@ -322,12 +322,12 @@ function scrollToAnnuaire() {
               <template v-for="p in totalPages" :key="p">
                 <button type="button"
                   v-if="p === 1 || p === totalPages || (p >= pageActuelle - 2 && p <= pageActuelle + 2)"
-                  class="w-9 h-9 rounded-lg text-sm font-semibold border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                  class="min-w-11 min-h-11 w-11 h-11 rounded-lg text-sm font-semibold border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
                   :class="p === pageActuelle ? 'bg-gray-900 text-white border-gray-900' : 'bg-white border-gray-200 text-gray-600 hover:border-gray-400'"
                   :aria-current="p === pageActuelle ? 'page' : undefined"
                   @click="page = p; scrollToAnnuaire()"
                 >{{ p }}</button>
-                <span v-else-if="p === pageActuelle - 3 || p === pageActuelle + 3" class="w-9 h-9 flex items-center justify-center text-gray-400 text-sm">…</span>
+                <span v-else-if="p === pageActuelle - 3 || p === pageActuelle + 3" class="min-w-11 min-h-11 w-11 h-11 flex items-center justify-center text-gray-400 text-sm">…</span>
               </template>
             </div>
             <button type="button"

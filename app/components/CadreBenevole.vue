@@ -10,12 +10,12 @@
   droits (toujours honorés) / coup de main (on peut dire non), plutôt qu'une liste
   de demandes « de service » qui ne concernait que les praticiens.
 
-  Fond teinté et liseré à gauche : en carte blanche comme les autres blocs, il passait
+  Fond teinté indigo : en carte blanche comme les autres blocs, il passait
   inaperçu. Indigo et non ambre ni rouge — l'ambre sert déjà à l'invitation à
   contribuer, et une couleur d'alerte ferait passer un cadre pour un avertissement.
 -->
 <template>
-  <div class="bg-indigo-50/60 rounded-2xl border border-indigo-100 border-l-4 border-l-indigo-500 p-6 sm:p-7">
+  <div class="bg-indigo-50/60 rounded-2xl border border-indigo-100 p-6 sm:p-7">
     <h2 class="font-bold text-gray-900 mb-3 flex items-center gap-2">
       <span aria-hidden="true">✍️</span>
       Avant de m'écrire

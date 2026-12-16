@@ -100,6 +100,12 @@ useHead({
         <h1 class="text-4xl sm:text-5xl font-black text-gray-900 mb-3 tracking-tight">À propos</h1>
         <p v-if="!falcMode" class="text-gray-500 text-lg max-w-2xl mx-auto">Tout ce que vous devez savoir sur le projet Annuaire TSA.</p>
         <p v-else class="text-gray-500 text-lg max-w-2xl mx-auto">Cette page explique ce qu’est l’Annuaire TSA.</p>
+        <NuxtLink
+          to="/"
+          class="inline-flex items-center gap-2 px-6 py-3 mt-8 bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-700 transition-colors"
+        >
+          Chercher un praticien →
+        </NuxtLink>
       </div>
     </section>
 
@@ -108,7 +114,7 @@ useHead({
 
         <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-8">
           <div class="flex items-start gap-4">
-            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shrink-0 text-xl">
+            <div class="w-12 h-12 rounded-xl bg-indigo-600 flex items-center justify-center shrink-0 text-xl" aria-hidden="true">
               ❤️
             </div>
             <div v-if="!falcMode">

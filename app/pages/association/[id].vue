@@ -2,6 +2,8 @@
 import type { Association } from '~/types/index'
 import { associationEstNoindex } from '~/utils/associationIndexation'
 import { jsonLdAssociation, jsonLdFilAriane } from '~/utils/schemaOrg'
+import { parserServices } from '~/utils/services'
+import { formatTelephoneAffichage, ressembleAUnTelephone, telephoneHref } from '~/utils/telephone'
 
 const route = useRoute()
 const router = useRouter()
@@ -35,6 +37,23 @@ onMounted(async () => {
 })
 
 const association = computed<Association | null>(() => fraiche.value ?? data.value?.[0] ?? null)
+
+// Certains imports ont mis un téléphone dans `adresse` : ne pas l’afficher
+// sous « Localisation » (le contact a déjà son bloc).
+const adresseLocale = computed(() => {
+  const a = association.value?.adresse?.trim() || ''
+  return a && !ressembleAUnTelephone(a) ? a : ''
+})
+const montreLocalisation = computed(() =>
+  !!(adresseLocale.value || association.value?.ville)
+)
+const ligneLocalisation = computed(() =>
+  [
+    adresseLocale.value,
+    association.value?.ville,
+    association.value?.departement ? `(${association.value.departement})` : ''
+  ].filter(Boolean).join(', ')
+)
 
 // Certains noms d'association sont très longs : on n'ajoute le suffixe que
 // s'il tient dans les 70 caractères affichés par les moteurs de recherche —
@@ -131,10 +150,10 @@ useHead({
               </p>
               <div v-if="association.services" class="flex flex-wrap gap-1.5">
                 <span
-                  v-for="service in association.services.split(',')"
+                  v-for="service in parserServices(association.services)"
                   :key="service"
                   class="px-3 py-1 bg-blue-100 text-blue-700 text-sm font-medium rounded-full border border-blue-200"
-                >{{ service.trim() }}</span>
+                >{{ service }}</span>
               </div>
             </div>
           </div>
@@ -147,6 +166,32 @@ useHead({
 
           <!-- COLONNE PRINCIPALE -->
           <div class="sm:col-span-2 space-y-5">
+
+            <div
+              v-if="associationFine"
+              class="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950 leading-relaxed space-y-3"
+            >
+              <p class="font-semibold">Fiche encore incomplète</p>
+              <p>
+                Peu d’informations sont renseignées pour le moment. Les contacts ci-contre restent utiles ;
+                vous pouvez aussi explorer d’autres associations du même département ou les CRA.
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <NuxtLink
+                  v-if="association.departement"
+                  :to="`/associations?dept=${association.departement}`"
+                  class="inline-flex px-3 py-2 min-h-11 items-center rounded-xl border border-amber-300 bg-white text-amber-950 text-sm font-semibold hover:bg-amber-100 transition-colors"
+                >
+                  Autres associations du {{ association.departement }}
+                </NuxtLink>
+                <NuxtLink
+                  to="/cra"
+                  class="inline-flex px-3 py-2 min-h-11 items-center rounded-xl border border-amber-300 bg-white text-amber-950 text-sm font-semibold hover:bg-amber-100 transition-colors"
+                >
+                  Voir les CRA
+                </NuxtLink>
+              </div>
+            </div>
 
             <!-- Description -->
             <div v-if="association.description" class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
@@ -177,16 +222,33 @@ useHead({
                 <span class="w-9 h-9 rounded-xl bg-indigo-100 flex items-center justify-center text-base">📞</span>
                 Contact
               </h2>
-              <a v-if="association.telephone" :href="`tel:${association.telephone}`" class="flex items-center gap-3 text-indigo-600 font-semibold hover:text-indigo-700 transition-colors mb-3">
-                <div class="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center shrink-0 text-sm">📞</div>
-                {{ association.telephone }}
-              </a>
-              <a v-if="association.email" :href="`mailto:${association.email}`" class="flex items-center gap-3 text-gray-600 hover:text-gray-900 transition-colors mb-3 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-gray-50 flex items-center justify-center shrink-0 text-sm">✉️</div>
+              <a
+                v-if="association.email"
+                :href="`mailto:${association.email}`"
+                class="flex items-center gap-3 text-indigo-600 font-semibold hover:text-indigo-700 transition-colors mb-3 min-w-0"
+                :aria-label="`Courriel ${association.email}`"
+              >
+                <div class="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center shrink-0 text-sm" aria-hidden="true">✉️</div>
                 <span class="truncate text-sm">{{ association.email }}</span>
               </a>
-              <a v-if="association.site_web" :href="association.site_web" target="_blank" rel="noopener" class="flex items-center gap-3 text-indigo-600 hover:text-indigo-700 transition-colors text-sm">
-                <div class="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center shrink-0 text-sm">🔗</div>
+              <a
+                v-if="association.telephone"
+                :href="telephoneHref(association.telephone)"
+                class="flex items-center gap-3 text-indigo-600 font-semibold hover:text-indigo-700 transition-colors mb-3"
+                :aria-label="`Téléphone ${formatTelephoneAffichage(association.telephone)}`"
+              >
+                <div class="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center shrink-0 text-sm" aria-hidden="true">📞</div>
+                <span class="tabular-nums">{{ formatTelephoneAffichage(association.telephone) }}</span>
+              </a>
+              <a
+                v-if="association.site_web"
+                :href="association.site_web"
+                target="_blank"
+                rel="noopener"
+                class="flex items-center gap-3 text-indigo-600 hover:text-indigo-700 transition-colors text-sm"
+                aria-label="Site web de l’association"
+              >
+                <div class="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center shrink-0 text-sm" aria-hidden="true">🔗</div>
                 Site web
               </a>
               <p v-if="!association.telephone && !association.email && !association.site_web" class="text-sm text-gray-500">
@@ -195,13 +257,13 @@ useHead({
             </div>
 
             <!-- Localisation -->
-            <div v-if="association.adresse || association.ville" class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+            <div v-if="montreLocalisation" class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
               <h2 class="font-bold text-gray-900 mb-4 flex items-center gap-3">
-                <span class="w-9 h-9 rounded-xl bg-emerald-100 flex items-center justify-center text-base">📍</span>
+                <span class="w-9 h-9 rounded-xl bg-emerald-100 flex items-center justify-center text-base" aria-hidden="true">📍</span>
                 Localisation
               </h2>
               <p class="text-gray-600 text-sm">
-                {{ [association.adresse, association.ville, association.departement ? `(${association.departement})` : ''].filter(Boolean).join(', ') }}
+                {{ ligneLocalisation }}
               </p>
             </div>
 
@@ -216,14 +278,14 @@ useHead({
               </h2>
 
               <p class="font-semibold text-gray-900 text-sm mb-2">Vous consultez cette fiche ?</p>
-              <p class="text-sm text-gray-600 leading-relaxed">
+              <p class="text-sm text-gray-600 leading-relaxed mb-3">
                 Une information vous semble inexacte ou obsolète ?
               </p>
               <NuxtLink
                 :to="`/signaler?type=association&id=${association.id}`"
-                class="inline-flex items-center gap-1.5 mt-2 text-sm text-amber-700 hover:text-amber-900 transition-colors font-medium"
+                class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border-2 border-amber-300 bg-amber-50 text-amber-900 text-sm font-semibold hover:bg-amber-100 transition-colors"
               >
-                Signaler une erreur →
+                Signaler une erreur
               </NuxtLink>
 
               <div class="border-t border-gray-100 mt-5 pt-5">
@@ -235,7 +297,7 @@ useHead({
                 <div class="space-y-2">
                   <NuxtLink
                     :to="`/signaler?type=association&id=${association.id}&motif=correction`"
-                    class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition-colors"
+                    class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-indigo-200 text-indigo-700 text-sm font-semibold hover:bg-indigo-50 transition-colors"
                   >
                     <UIcon name="i-lucide-pencil" class="w-4 h-4" />
                     Corriger nos informations

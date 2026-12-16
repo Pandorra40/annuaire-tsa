@@ -70,8 +70,21 @@ const raccourcis = computed<Record<string, string>>(() => ({
 const form = reactive({
   motif: '',
   details: '',
-  contactAuteur: ''
+  contactAuteur: '',
+  hp: ''
 })
+
+const GROUPES_CHAMPS_PRATICIEN: Array<{ titre: string, cles: string[] }> = [
+  { titre: 'Contact & délai', cles: ['telephone', 'site_web', 'delai', 'teleconsultation'] },
+  { titre: 'Lieux', cles: ['adresse', 'ville', 'departement', 'adresse2', 'ville2', 'departement2'] },
+  { titre: 'Pratique', cles: ['tarifs', 'types_intervention', 'fait_bilans', 'bilans', 'formations', 'experience', 'modalites', 'autres_infos'] }
+]
+
+const GROUPES_CHAMPS_ASSOCIATION: Array<{ titre: string, cles: string[] }> = [
+  { titre: 'Identité', cles: ['nom', 'description'] },
+  { titre: 'Contact & lieu', cles: ['telephone', 'email', 'site_web', 'adresse', 'ville'] },
+  { titre: 'Offre', cles: ['services', 'age_public'] }
+]
 
 // La fiche visée, pour afficher la valeur actuelle en face de chaque correction.
 // `server: false` est justifié ici, contrairement aux pages de liste : au build
@@ -128,6 +141,16 @@ const CHAMPS_ASSOCIATION: ChampCorrigeable[] = [
 type CleChamp = string
 
 const champsCorrigeables = computed(() => estAssociation.value ? CHAMPS_ASSOCIATION : CHAMPS_PRATICIEN)
+
+const groupesChamps = computed(() => {
+  const groupes = estAssociation.value ? GROUPES_CHAMPS_ASSOCIATION : GROUPES_CHAMPS_PRATICIEN
+  return groupes
+    .map(g => ({
+      titre: g.titre,
+      champs: champsCorrigeables.value.filter(c => g.cles.includes(c.cle))
+    }))
+    .filter(g => g.champs.length > 0)
+})
 
 const champsCoches = ref<CleChamp[]>([])
 const corrections = reactive<Record<string, string>>({})
@@ -210,6 +233,7 @@ const error = ref('')
 
 async function soumettre() {
   error.value = ''
+  if (form.hp) return
   if (!form.motif) {
     error.value = 'Merci de sélectionner un motif.'
     return
@@ -250,7 +274,8 @@ async function soumettre() {
         association_id: estAssociation.value ? id.value : null,
         motif: form.motif,
         detail: detail || null,
-        contact_auteur: form.contactAuteur || null
+        contact_auteur: form.contactAuteur || null,
+        hp: form.hp
       }
     })
     success.value = true
@@ -297,7 +322,7 @@ async function soumettre() {
     <section v-else class="bg-gray-50 min-h-screen py-12">
       <div class="max-w-3xl mx-auto px-6 space-y-5">
 
-        <div v-if="error" class="bg-red-50 border border-red-200 rounded-2xl p-4 text-sm text-red-700">
+        <div v-if="error" class="bg-red-50 border border-red-200 rounded-2xl p-4 text-sm text-red-700" role="alert">
           ⚠️ {{ error }}
         </div>
 
@@ -341,19 +366,24 @@ async function soumettre() {
                  dit ce qui est faux sans dire ce qu'il faut mettre à la place
                  n'est plus possible à produire. -->
             <div v-if="demandeCorrection">
-              <span class="block text-sm font-semibold text-gray-700 mb-2">Qu'est-ce qui doit changer ? *</span>
-              <div class="flex flex-wrap gap-2">
-                <button
-                  v-for="c in champsCorrigeables"
-                  :key="c.cle"
-                  type="button"
-                  :aria-pressed="champsCoches.includes(c.cle)"
-                  class="px-3 py-1.5 rounded-full text-xs font-medium border transition-colors"
-                  :class="champsCoches.includes(c.cle)
-                    ? 'bg-gray-900 text-white border-gray-900'
-                    : 'bg-white text-gray-600 border-gray-200 hover:border-gray-400'"
-                  @click="basculerChamp(c.cle)"
-                >{{ c.label }}</button>
+              <span class="block text-sm font-semibold text-gray-700 mb-3">Qu'est-ce qui doit changer ? *</span>
+              <div class="space-y-4">
+                <div v-for="groupe in groupesChamps" :key="groupe.titre">
+                  <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-2">{{ groupe.titre }}</p>
+                  <div class="flex flex-wrap gap-2">
+                    <button
+                      v-for="c in groupe.champs"
+                      :key="c.cle"
+                      type="button"
+                      :aria-pressed="champsCoches.includes(c.cle)"
+                      class="px-3 py-2 min-h-11 rounded-xl text-sm font-medium border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                      :class="champsCoches.includes(c.cle)
+                        ? 'bg-gray-900 text-white border-gray-900'
+                        : 'bg-white text-gray-600 border-gray-200 hover:border-gray-400'"
+                      @click="basculerChamp(c.cle)"
+                    >{{ c.label }}</button>
+                  </div>
+                </div>
               </div>
 
               <p v-if="!champsCoches.length" class="text-xs text-gray-500 mt-3 italic">
@@ -416,6 +446,8 @@ async function soumettre() {
         </div>
 
         <ChampContactAuteur v-model="form.contactAuteur" sujet="ce signalement" />
+
+        <input v-model="form.hp" type="text" name="email_confirm" autocomplete="off" aria-hidden="true" style="display:none" tabindex="-1" />
 
         <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
           <div class="flex flex-wrap items-center justify-end gap-3">

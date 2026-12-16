@@ -72,9 +72,10 @@ const telAffiche = computed(() => formatTelephoneAffichage(p.value.telephone))
         </div>
 
         <div class="border-t border-gray-100 mt-4 pt-3.5 flex items-center justify-between gap-3 flex-wrap">
+          <!-- Pas de « Appeler → » ici : le vrai tel: est le bandeau à droite. -->
           <span v-if="!p.telephone" class="text-sm text-gray-600">Téléphone non renseigné</span>
-          <span v-else class="text-sm text-gray-500">Appeler →</span>
-          <span class="flex items-center gap-3">
+          <span v-else></span>
+          <span class="flex items-center gap-3 ml-auto">
             <span v-if="p.confirmations > 0" class="text-xs text-emerald-700 font-medium"><span aria-hidden="true">✓</span> {{ p.confirmations }} confirmation{{ p.confirmations > 1 ? 's' : '' }}</span>
             <span class="text-xs text-gray-600">Voir la fiche →</span>
           </span>

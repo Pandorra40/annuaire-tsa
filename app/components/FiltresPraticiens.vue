@@ -116,6 +116,9 @@ const CLASSE_PASTILLE = 'px-3 py-1.5 max-sm:min-h-11 max-sm:px-4 max-sm:text-sm 
 const CLASSE_ACTIVE = 'bg-gray-900 text-white border-gray-900'
 const CLASSE_INACTIVE = 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
 // disabled:opacity-55 plutôt que 40 : les pastilles vides restaient presque illisibles.
+
+/** Pastilles repliées sur mobile (`hidden sm:block`) ; le bouton sm:hidden les ouvre. */
+const pastillesOuvertes = ref(false)
 </script>
 
 <template>
@@ -131,7 +134,17 @@ const CLASSE_INACTIVE = 'bg-white text-gray-700 border-gray-200 hover:border-gra
       />
     </div>
 
-    <div class="space-y-4">
+    <button
+      type="button"
+      class="sm:hidden w-full flex items-center justify-between px-3 py-2.5 mb-3 text-sm font-semibold text-gray-800 border border-gray-200 rounded-xl bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+      :aria-expanded="pastillesOuvertes"
+      @click="pastillesOuvertes = !pastillesOuvertes"
+    >
+      <span>Filtres{{ filtresActifs.length ? ` (${filtresActifs.length})` : '' }}</span>
+      <span aria-hidden="true">{{ pastillesOuvertes ? '▴' : '▾' }}</span>
+    </button>
+
+    <div class="space-y-4" :class="pastillesOuvertes ? 'block' : 'hidden sm:block'">
       <div>
         <span class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Métier</span>
         <div class="flex flex-wrap gap-2">

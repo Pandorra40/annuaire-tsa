@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "app/assets/css/main.css"
+        ],
+        "createdAt": "2026-12-01T15:55:23.160Z",
+        "reason": "Identité volontaire Annuaire TSA: arc-en-ciel hero documenté (DESIGN.md); stops assombris pour contraste AA"
+      }
+    ]
+  }
+}

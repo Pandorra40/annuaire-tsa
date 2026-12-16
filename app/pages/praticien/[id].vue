@@ -185,6 +185,11 @@ function ouvrirFormulaire() {
   ouvertureTs.value = Date.now()
 }
 
+function fermerFormulaire() {
+  formOuvert.value = false
+  erreurEnvoi.value = ''
+}
+
 async function envoyer() {
   erreurEnvoi.value = ''
   if (!message.nom.trim() || !message.email.trim() || !message.message.trim()) {
@@ -335,7 +340,7 @@ function libelleIdentifiant(num: string, type?: string) {
           <!-- Contact -->
           <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
             <h2 class="font-bold text-gray-900 mb-4 flex items-center gap-3">
-              <span class="w-9 h-9 rounded-xl bg-indigo-100 flex items-center justify-center text-base">📞</span>
+              <span class="w-9 h-9 rounded-xl bg-indigo-100 flex items-center justify-center text-base" aria-hidden="true">📞</span>
               Contact
             </h2>
             <a v-if="praticien.telephone" :href="telephoneHref(praticien.telephone)" class="flex items-center gap-3 text-indigo-600 font-semibold hover:text-indigo-700 transition-colors mb-3">
@@ -351,7 +356,7 @@ function libelleIdentifiant(num: string, type?: string) {
               <span class="break-all text-gray-500 sm:ml-0 pl-12 sm:pl-0">{{ praticien.site_web.replace(/^https?:\/\//, '') }}</span>
             </a>
             <div v-if="praticien.adeli" class="flex items-center gap-3 text-gray-500 text-sm mt-3">
-              <div class="w-9 h-9 rounded-xl bg-gray-100 flex items-center justify-center text-sm">🪪</div>
+              <div class="w-9 h-9 rounded-xl bg-gray-100 flex items-center justify-center text-sm" aria-hidden="true">🪪</div>
               <span>{{ libelleIdentifiant(praticien.adeli, praticien.type) }} : {{ praticien.adeli }}</span>
             </div>
 
@@ -392,7 +397,7 @@ function libelleIdentifiant(num: string, type?: string) {
                     arrivera dans votre boîte.
                   </p>
 
-                  <div v-if="erreurEnvoi" class="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl p-3">
+                  <div v-if="erreurEnvoi" class="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl p-3" role="alert">
                     ⚠️ {{ erreurEnvoi }}
                   </div>
 
@@ -449,13 +454,22 @@ function libelleIdentifiant(num: string, type?: string) {
                     </span>
                   </label>
 
-                  <button
-                    :disabled="envoi"
-                    type="submit"
-                    class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold text-sm disabled:opacity-50 transition-colors"
-                  >
-                    {{ envoi ? 'Envoi…' : 'Envoyer le message →' }}
-                  </button>
+                  <div class="flex flex-col sm:flex-row gap-2">
+                    <button
+                      type="button"
+                      class="w-full sm:w-auto px-4 py-2.5 border border-gray-200 text-gray-700 rounded-xl font-semibold text-sm hover:bg-gray-50 transition-colors"
+                      @click="fermerFormulaire"
+                    >
+                      Annuler
+                    </button>
+                    <button
+                      :disabled="envoi"
+                      type="submit"
+                      class="w-full flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold text-sm disabled:opacity-50 transition-colors"
+                    >
+                      {{ envoi ? 'Envoi…' : 'Envoyer le message →' }}
+                    </button>
+                  </div>
 
                   <p class="text-xs text-gray-500 leading-relaxed">
                     Votre message est transmis directement à ce praticien. Il n’est lu par
@@ -474,7 +488,7 @@ function libelleIdentifiant(num: string, type?: string) {
                précédente concaténation "VILLE1 ET VILLE2" dans un seul champ. -->
           <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
             <h2 class="font-bold text-gray-900 mb-4 flex items-center gap-3">
-              <span class="w-9 h-9 rounded-xl bg-emerald-100 flex items-center justify-center text-base">📍</span>
+              <span class="w-9 h-9 rounded-xl bg-emerald-100 flex items-center justify-center text-base" aria-hidden="true">📍</span>
               Localisation
             </h2>
             <div :class="aSecondLieu ? 'grid grid-cols-1 sm:grid-cols-2 gap-4' : ''">
@@ -511,7 +525,7 @@ function libelleIdentifiant(num: string, type?: string) {
 
           <div v-if="hasNotes" class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
             <h2 class="font-bold text-gray-900 text-lg mb-4 flex items-center gap-3">
-              <span class="w-9 h-9 rounded-xl bg-purple-100 flex items-center justify-center text-base">📝</span>
+              <span class="w-9 h-9 rounded-xl bg-purple-100 flex items-center justify-center text-base" aria-hidden="true">📝</span>
               Informations complémentaires
             </h2>
             <!-- Libellé en colonne fixe à gauche, contenu à droite. C'est ce
@@ -536,16 +550,16 @@ function libelleIdentifiant(num: string, type?: string) {
             <!-- Confirmations -->
             <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
               <h2 class="font-bold text-gray-900 text-lg mb-4 flex items-center gap-3">
-                <span class="w-9 h-9 rounded-xl bg-emerald-100 flex items-center justify-center text-base">👥</span>
-                Avis de la communauté
+                <span class="w-9 h-9 rounded-xl bg-emerald-100 flex items-center justify-center text-base" aria-hidden="true">👥</span>
+                Confirmations
               </h2>
               <!-- Un « 0 » en gros chiffre se lit comme un signal d'alerte —
                    la fiche paraît suspecte — alors qu'il dit seulement que
                    personne n'est encore passé. Le zéro devient une invitation,
                    et le chiffre ne s'affiche qu'à partir de un. -->
               <p v-if="!voteCount" class="text-sm text-gray-600 leading-relaxed mb-4">
-                Pas encore de confirmation communautaire — c’est fréquent sur les fiches récentes.
-                Si vous connaissez ce praticien, votre avis aide les familles suivantes.
+                Pas encore de confirmation — c’est fréquent sur les fiches récentes.
+                Si vous connaissez ce praticien, confirmer la fiche aide les familles suivantes.
               </p>
               <div v-else class="flex items-center gap-4 mb-4">
                 <div class="text-4xl font-black text-emerald-600 tabular-nums">{{ voteCount }}</div>
@@ -573,19 +587,19 @@ function libelleIdentifiant(num: string, type?: string) {
                  praticien pense « corriger ma fiche ». -->
             <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
               <h2 class="font-bold text-gray-900 mb-4 flex items-center gap-3">
-                <span class="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center text-base">🚩</span>
+                <span class="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center text-base" aria-hidden="true">🚩</span>
                 Cette fiche est-elle exacte ?
               </h2>
 
               <p class="font-semibold text-gray-900 text-sm mb-2">Vous consultez cette fiche ?</p>
-              <p class="text-sm text-gray-600 leading-relaxed">
+              <p class="text-sm text-gray-600 leading-relaxed mb-3">
                 Une information vous semble inexacte ou obsolète ?
               </p>
               <NuxtLink
                 :to="`/signaler?id=${praticien.id}`"
-                class="inline-flex items-center gap-1.5 mt-2 text-sm text-amber-700 hover:text-amber-900 transition-colors font-medium"
+                class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border-2 border-amber-300 bg-amber-50 text-amber-900 text-sm font-semibold hover:bg-amber-100 transition-colors"
               >
-                Signaler une erreur →
+                Signaler une erreur
               </NuxtLink>
 
               <div class="border-t border-gray-100 mt-5 pt-5">
@@ -597,7 +611,7 @@ function libelleIdentifiant(num: string, type?: string) {
                 <div class="space-y-2">
                   <NuxtLink
                     :to="`/signaler?id=${praticien.id}&motif=correction`"
-                    class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition-colors"
+                    class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-indigo-200 text-indigo-700 text-sm font-semibold hover:bg-indigo-50 transition-colors"
                   >
                     <UIcon name="i-lucide-pencil" class="w-4 h-4" />
                     Corriger mes informations
@@ -621,7 +635,7 @@ function libelleIdentifiant(num: string, type?: string) {
             <!-- Partager -->
             <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
               <h2 class="font-bold text-gray-900 mb-4 flex items-center gap-3">
-                <span class="w-9 h-9 rounded-xl bg-sky-100 flex items-center justify-center text-base">🔗</span>
+                <span class="w-9 h-9 rounded-xl bg-sky-100 flex items-center justify-center text-base" aria-hidden="true">🔗</span>
                 Partager
               </h2>
               <div class="flex items-center gap-3">

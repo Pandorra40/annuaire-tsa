@@ -265,10 +265,54 @@ html.contraste section[style*="linear-gradient"] a:not([class*="bg-"]) {
 html.contraste .prose blockquote,
 html.contraste .notes-content blockquote { border-left-color: #000000; color: #000000; }
 
-/* ── RESPECT DES PRÉFÉRENCES SYSTÈME ── */
+/* ── RESPECT DES PRÉFÉRENCES SYSTÈME ──
+   Pas de kill global 0.01ms : ça coupait aussi le feedback d’état (focus, ouverture).
+   On retire seulement les animations / translations décoratives. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+  html { scroll-behavior: auto; }
+  .animate-pulse { animation: none !important; }
+  .hover\:-translate-y-0\.5:hover,
+  .hover\:-translate-y-1:hover,
+  .hover\:shadow-md:hover,
+  .hover\:shadow-lg:hover {
+    transform: none !important;
   }
+}
+
+/* Titres hero en dégradé : stops plus foncés pour viser ~AA sur grand texte,
+   tout en gardant l’arc-en-ciel volontaire du site. */
+.text-degrade-hero {
+  background-image: linear-gradient(90deg, #b91c1c 0%, #c2410c 18%, #a16207 36%, #15803d 54%, #1d4ed8 72%, #6d28d9 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: #1B1830;
+}
+.text-degrade-hero-asso {
+  background-image: linear-gradient(90deg, #15803d 0%, #1d4ed8 50%, #6d28d9 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: #1B1830;
+}
+.text-degrade-hero-cra {
+  background-image: linear-gradient(90deg, #6d28d9 0%, #1d4ed8 50%, #15803d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: #1B1830;
+}
+.text-degrade-hero-video {
+  background-image: linear-gradient(90deg, #be185d 0%, #6d28d9 50%, #1d4ed8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: #1B1830;
+}
+.text-degrade-dept {
+  background-image: linear-gradient(135deg, #4338ca, #6d28d9);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: #1B1830;
 }

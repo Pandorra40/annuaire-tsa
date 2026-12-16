@@ -7,6 +7,7 @@ import {
   SCHEMA_ASSOCIATION,
   suggestionsAssociation
 } from '~/search/documents'
+import { formatTelephoneAffichage, telephoneHref } from '~/utils/telephone'
 
 usePageSeo({
   title: 'Associations TSA — Annuaire TSA',
@@ -130,6 +131,9 @@ function toutEffacer() {
   servicesActifs.value = []
   page.value = 1
 }
+
+/** Sur mobile, pastilles services repliées (`hidden sm:flex`) ; bouton sm:hidden pour ouvrir. */
+const servicesOuverts = ref(false)
 </script>
 
 <template>
@@ -146,7 +150,7 @@ function toutEffacer() {
         </div>
         <h1 class="text-5xl sm:text-6xl font-black text-gray-900 mb-5 tracking-tight leading-tight">
           Associations<br>
-          <span style="background: linear-gradient(90deg, #4ade80 0%, #60a5fa 50%, #a78bfa 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">TSA en France</span>
+          <span class="text-degrade-hero-asso">TSA en France</span>
         </h1>
         <p class="text-gray-700 text-lg max-w-2xl mx-auto leading-relaxed">
           Associations de familles, de personnes concernées et de professionnels spécialisés dans les troubles du spectre autistique.
@@ -187,23 +191,31 @@ function toutEffacer() {
             </select>
           </div>
 
-          <!-- Services : le même test que pour « fait des bilans » côté
-               praticiens — une mauvaise réponse fait-elle perdre du temps à
-               une famille qui cherche précisément ce service ? « Autre »,
-               104 occurrences mais aucune information, n'est pas retenu. -->
-          <div class="flex flex-wrap gap-2 mt-3 pt-3 border-t border-gray-100">
+          <!-- Services : repliés sur mobile (densité), ouverts dès sm. -->
+          <div class="mt-3 pt-3 border-t border-gray-100">
             <button
-              v-for="s in SERVICES_ASSOCIATIONS"
-              :key="s"
               type="button"
-              :aria-pressed="servicesActifs.includes(s)"
-              :disabled="compteService(s) === 0 && !servicesActifs.includes(s)"
-              class="px-3 py-1.5 rounded-full text-xs font-medium border transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-              :class="servicesActifs.includes(s) ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-400'"
-              @click="basculerService(s)"
+              class="sm:hidden w-full flex items-center justify-between px-3 py-2.5 text-sm font-semibold text-gray-800 border border-gray-200 rounded-xl bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              :aria-expanded="servicesOuverts"
+              @click="servicesOuverts = !servicesOuverts"
             >
-              {{ s }} <span class="tabular-nums">{{ compteService(s) }}</span>
+              <span>Filtres par service{{ servicesActifs.length ? ` (${servicesActifs.length})` : '' }}</span>
+              <span aria-hidden="true">{{ servicesOuverts ? '▴' : '▾' }}</span>
             </button>
+            <div class="flex flex-wrap gap-2 max-sm:mt-3" :class="servicesOuverts ? 'flex' : 'hidden sm:flex'">
+              <button
+                v-for="s in SERVICES_ASSOCIATIONS"
+                :key="s"
+                type="button"
+                :aria-pressed="servicesActifs.includes(s)"
+                :disabled="compteService(s) === 0 && !servicesActifs.includes(s)"
+                class="px-3 py-1.5 max-sm:min-h-11 rounded-full text-xs font-medium border transition-colors disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                :class="servicesActifs.includes(s) ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-400'"
+                @click="basculerService(s)"
+              >
+                {{ s }} <span class="tabular-nums">{{ compteService(s) }}</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -285,22 +297,42 @@ function toutEffacer() {
                     <p v-if="a.description" class="text-sm text-gray-600 leading-relaxed line-clamp-3">
                       {{ a.description }}
                     </p>
+                    <p class="mt-3 text-sm font-semibold text-emerald-700">
+                      Voir la fiche →
+                    </p>
                   </div>
                 </div>
               </NuxtLink>
 
               <!-- Contacts hors du lien : un lien dans un lien est du HTML
                    invalide, et privait la carte de son intitulé pour un lecteur
-                   d'écran. -->
+                   d'écran. Email avant téléphone : canal non-vocal prioritaire. -->
               <div v-if="a.telephone || a.email || a.site_web" class="flex flex-wrap gap-3 pt-4 mt-4 border-t border-gray-100">
-                <a v-if="a.telephone" :href="`tel:${a.telephone}`" class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-700 transition-colors">
-                  📞 {{ a.telephone }}
+                <a
+                  v-if="a.email"
+                  :href="`mailto:${a.email}`"
+                  class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-700 transition-colors min-w-0"
+                  :aria-label="`Courriel ${a.email}`"
+                >
+                  <span aria-hidden="true">✉️</span> <span class="truncate max-w-[200px]">{{ a.email }}</span>
                 </a>
-                <a v-if="a.email" :href="`mailto:${a.email}`" class="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900 transition-colors min-w-0">
-                  ✉️ <span class="truncate max-w-[200px]">{{ a.email }}</span>
+                <a
+                  v-if="a.telephone"
+                  :href="telephoneHref(a.telephone)"
+                  class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-700 transition-colors tabular-nums"
+                  :aria-label="`Téléphone ${formatTelephoneAffichage(a.telephone)}`"
+                >
+                  <span aria-hidden="true">📞</span> {{ formatTelephoneAffichage(a.telephone) }}
                 </a>
-                <a v-if="a.site_web" :href="a.site_web" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-sm text-indigo-600 hover:text-indigo-700 transition-colors">
-                  🔗 Site web
+                <a
+                  v-if="a.site_web"
+                  :href="a.site_web"
+                  target="_blank"
+                  rel="noopener"
+                  class="inline-flex items-center gap-1.5 text-sm text-indigo-600 hover:text-indigo-700 transition-colors"
+                  aria-label="Site web de l’association"
+                >
+                  <span aria-hidden="true">🔗</span> Site web
                 </a>
               </div>
             </article>
@@ -317,12 +349,12 @@ function toutEffacer() {
               <template v-for="p in totalPages" :key="p">
                 <button type="button"
                   v-if="p === 1 || p === totalPages || (p >= pageActuelle - 2 && p <= pageActuelle + 2)"
-                  class="w-9 h-9 rounded-lg text-sm font-semibold border transition-colors"
+                  class="min-w-11 min-h-11 w-11 h-11 rounded-lg text-sm font-semibold border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
                   :class="p === pageActuelle ? 'bg-gray-900 text-white border-gray-900' : 'bg-white border-gray-200 text-gray-600 hover:border-gray-400'"
                   :aria-current="p === pageActuelle ? 'page' : undefined"
                   @click="page = p; scrollTop()"
                 >{{ p }}</button>
-                <span v-else-if="p === pageActuelle - 3 || p === pageActuelle + 3" class="w-9 h-9 flex items-center justify-center text-gray-400 text-sm">…</span>
+                <span v-else-if="p === pageActuelle - 3 || p === pageActuelle + 3" class="min-w-11 min-h-11 w-11 h-11 flex items-center justify-center text-gray-400 text-sm">…</span>
               </template>
             </div>
             <button type="button"

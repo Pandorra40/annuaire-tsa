@@ -69,7 +69,7 @@ const modele = defineModel<string>({ required: true })
         >
         <p v-if="erreur" id="contact-auteur-erreur" class="text-xs text-red-600 mt-2">{{ erreur }}</p>
       </div>
-      <p id="contact-auteur-aide" class="text-sm text-gray-600 leading-relaxed bg-gray-50 border-l-4 border-l-indigo-400 rounded-r-xl px-4 py-3">
+      <p id="contact-auteur-aide" class="text-sm text-gray-600 leading-relaxed bg-gray-50 border border-gray-200 rounded-xl px-4 py-3">
         Sans adresse, si {{ sujet }} ne peut pas aboutir, vous ne saurez pas pourquoi
         et je ne peux pas vous demander l'information manquante. Elle sert
         uniquement à cet échange et n'est jamais publiée.

@@ -32,6 +32,7 @@ const types = TYPES_ASSOCIATION
 const loading = ref(false)
 const success = ref(false)
 const error = ref('')
+const consentDonnees = ref(false)
 const erreursChamps = reactive<Record<string, string>>({})
 
 const champBase = 'w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 bg-gray-50 text-gray-900 transition-all'
@@ -49,6 +50,10 @@ async function soumettre() {
   if (form.hp) return
   if (!form.nom || !form.ville || !form.departement) {
     error.value = 'Merci de renseigner au minimum le nom, la ville et le département.'
+    return
+  }
+  if (!consentDonnees.value) {
+    error.value = 'Merci d’accepter la transmission de vos coordonnées avant l’envoi.'
     return
   }
 
@@ -228,7 +233,14 @@ async function soumettre() {
 
         <input v-model="form.hp" type="text" name="email_confirm" autocomplete="off" aria-hidden="true" style="display:none" tabindex="-1" />
 
-        <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+        <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
+          <label class="flex items-start gap-2 text-xs text-gray-600 leading-relaxed cursor-pointer">
+            <input v-model="consentDonnees" type="checkbox" class="mt-0.5 rounded border-gray-300" />
+            <span>
+              J’accepte que les informations de cette suggestion (et mon email de contact, si je l’indique)
+              soient transmises à l’éditeur de l’annuaire pour vérification et éventuelle publication.
+            </span>
+          </label>
           <div class="flex justify-end gap-3">
             <NuxtLink to="/associations" class="px-5 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors">
               Annuler

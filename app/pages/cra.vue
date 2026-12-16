@@ -38,13 +38,16 @@ const route = useRoute()
 const router = useRouter()
 
 const search = ref((route.query.q as string) || '')
-const filtreCategorie = ref((route.query.cat as string) || '')
+// Défaut CRA : la page est titrée CRA ; « Tous » reste accessible via le select.
+const catInitiale = String(route.query.cat ?? 'CRA')
+const filtreCategorie = ref(catInitiale === 'tous' ? 'tous' : catInitiale)
+const filtreRegion = ref((route.query.region as string) || '')
 
 const CATEGORIES = [
-  { valeur: '', label: 'Tous les centres' },
   { valeur: 'CRA', label: 'Centres Ressources Autisme' },
   { valeur: 'IntimAgir', label: 'IntimAgir' },
-  { valeur: 'Autre', label: 'Spécialisés' }
+  { valeur: 'Autre', label: 'Spécialisés' },
+  { valeur: 'tous', label: 'Tous les centres' }
 ] as const
 
 const centresIndexes = computed<CentreIndexe[]>(() =>
@@ -60,13 +63,37 @@ const { correspond, suggestions } = useOramaRecherche(search, {
   toSuggestions: suggestionsCra
 })
 
+function triRegions(a: string, b: string) {
+  if (a === 'France entière') return -1
+  if (b === 'France entière') return 1
+  if (a === 'Outre-mer') return 1
+  if (b === 'Outre-mer') return -1
+  return a.localeCompare(b, 'fr')
+}
+
+// Régions proposées selon la catégorie (hors filtre texte), pour l’entrée région-first.
+const regionsDisponibles = computed(() => {
+  const cat = filtreCategorie.value
+  const set = new Set<string>()
+  for (const { centre } of centresIndexes.value) {
+    if (cat !== 'tous' && centre.categorie !== cat) continue
+    set.add(centre.region)
+  }
+  return [...set].sort(triRegions)
+})
+
 const centresFiltres = computed(() => {
   const cat = filtreCategorie.value
+  const region = filtreRegion.value
   return centresIndexes.value.filter(({ centre, index }) => {
-    const matchCat = !cat || centre.categorie === cat
-    return matchCat && correspond({ centre, index })
+    const matchCat = cat === 'tous' || centre.categorie === cat
+    const matchRegion = !region || centre.region === region
+    return matchCat && matchRegion && correspond({ centre, index })
   }).map(x => x.centre)
 })
+
+// Liste complète seulement après région choisie ou recherche — sinon mur de 46 fiches.
+const listePrete = computed(() => !!filtreRegion.value || !!search.value.trim())
 
 // Regroupe par région pour un affichage structuré
 const centresParRegion = computed(() => {
@@ -76,26 +103,33 @@ const centresParRegion = computed(() => {
     if (liste) liste.push(centre)
     else groupes.set(centre.region, [centre])
   }
-  return [...groupes.entries()].sort(([a], [b]) => {
-    // « France entière » d'abord, « Outre-mer » en dernier
-    if (a === 'France entière') return -1
-    if (b === 'France entière') return 1
-    if (a === 'Outre-mer') return 1
-    if (b === 'Outre-mer') return -1
-    return a.localeCompare(b, 'fr')
-  })
+  return [...groupes.entries()].sort(([a], [b]) => triRegions(a, b))
 })
 
-watch([search, filtreCategorie], () => {
+watch([search, filtreCategorie, filtreRegion], () => {
   const query: Record<string, string> = {}
   if (search.value.trim()) query.q = search.value.trim()
-  if (filtreCategorie.value) query.cat = filtreCategorie.value
+  // cat=CRA est le défaut : omis pour garder l’URL courte.
+  if (filtreCategorie.value !== 'CRA') query.cat = filtreCategorie.value
+  if (filtreRegion.value) query.region = filtreRegion.value
   router.replace({ query })
+})
+
+watch(filtreCategorie, () => {
+  // Changer de catégorie invalide souvent la région sélectionnée.
+  if (filtreRegion.value && !regionsDisponibles.value.includes(filtreRegion.value)) {
+    filtreRegion.value = ''
+  }
 })
 
 function toutEffacer() {
   search.value = ''
-  filtreCategorie.value = ''
+  filtreCategorie.value = 'CRA'
+  filtreRegion.value = ''
+}
+
+function choisirRegion(region: string) {
+  filtreRegion.value = filtreRegion.value === region ? '' : region
 }
 
 const NIVEAUX = [
@@ -175,7 +209,7 @@ function initiales(nom: string) {
         </div>
         <h1 class="text-5xl sm:text-6xl font-black text-gray-900 mb-5 tracking-tight leading-tight">
           Centres Ressources<br>
-          <span style="background: linear-gradient(90deg, #a78bfa 0%, #60a5fa 50%, #4ade80 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">Autisme en France</span>
+          <span class="text-degrade-hero-cra">Autisme en France</span>
         </h1>
         <p class="text-gray-700 text-lg max-w-2xl mx-auto leading-relaxed">
           Les CRA accompagnent les personnes concernées, leurs proches et les professionnels. Comprenez le parcours de diagnostic et trouvez le centre de votre région.
@@ -250,7 +284,7 @@ function initiales(nom: string) {
         </div>
 
         <!-- EDAP & PCO -->
-        <div class="grid gap-5 sm:grid-cols-2">
+        <div class="grid gap-5 sm:grid-cols-2 mb-8">
           <div class="rounded-2xl border border-gray-200 bg-gray-50 p-6">
             <h3 class="font-black text-gray-900 mb-2 flex items-center gap-2">
               <span class="text-xl" aria-hidden="true">🏥</span> Les EDAP
@@ -268,6 +302,19 @@ function initiales(nom: string) {
             </p>
           </div>
         </div>
+
+        <details class="rounded-2xl border border-gray-200 bg-white p-5">
+          <summary class="font-semibold text-gray-900 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 rounded">
+            Petit glossaire des sigles du parcours
+          </summary>
+          <dl class="mt-4 space-y-3 text-sm text-gray-600 leading-relaxed">
+            <div><dt class="font-semibold text-gray-900 inline">CMP / CMPP</dt> — <dd class="inline">Centre médico-psychologique / médico-psycho-pédagogique (suivi pluridisciplinaire de proximité).</dd></div>
+            <div><dt class="font-semibold text-gray-900 inline">CAMSP</dt> — <dd class="inline">Centre d’action médico-sociale précoce (enfants de 0 à 6 ans).</dd></div>
+            <div><dt class="font-semibold text-gray-900 inline">SAMSAH</dt> — <dd class="inline">Service d’accompagnement médico-social pour adultes handicapés.</dd></div>
+            <div><dt class="font-semibold text-gray-900 inline">UEDE / UEDA</dt> — <dd class="inline">Unités d’évaluation diagnostique (enfants / adultes) pour les situations complexes.</dd></div>
+            <div><dt class="font-semibold text-gray-900 inline">MDPH</dt> — <dd class="inline">Maison départementale des personnes handicapées (droits et prestations).</dd></div>
+          </dl>
+        </details>
 
       </div>
     </section>
@@ -300,13 +347,38 @@ function initiales(nom: string) {
           <p v-if="filtreCategorie === 'IntimAgir'" class="text-sm text-gray-600 leading-relaxed mt-4 pt-4 border-t border-gray-100">
             {{ DESCRIPTION_INTIMAGIR }}
           </p>
+
+          <div class="mt-5 pt-5 border-t border-gray-100">
+            <p class="text-sm font-semibold text-gray-800 mb-3">Votre région</p>
+            <div class="flex flex-wrap gap-2" role="group" aria-label="Filtrer par région">
+              <button
+                v-for="region in regionsDisponibles"
+                :key="region"
+                type="button"
+                :aria-pressed="filtreRegion === region"
+                class="px-3 py-2 min-h-11 rounded-xl text-sm font-medium border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                :class="filtreRegion === region
+                  ? 'bg-gray-900 text-white border-gray-900'
+                  : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'"
+                @click="choisirRegion(region)"
+              >{{ region }}</button>
+            </div>
+          </div>
         </div>
 
-        <p class="text-sm font-semibold text-gray-600 mb-5 px-1">
+        <p v-if="listePrete" class="text-sm font-semibold text-gray-600 mb-5 px-1">
           {{ centresFiltres.length }} centre{{ centresFiltres.length > 1 ? 's' : '' }} trouvé{{ centresFiltres.length > 1 ? 's' : '' }}
+          <template v-if="filtreRegion"> en {{ filtreRegion }}</template>
         </p>
 
-        <div v-if="centresFiltres.length === 0" class="text-center py-16 text-gray-500 space-y-4">
+        <div v-if="!listePrete" class="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-12 text-center text-gray-600 space-y-2">
+          <p class="font-semibold text-gray-900">Choisissez votre région</p>
+          <p class="text-sm leading-relaxed max-w-md mx-auto">
+            Ou tapez une ville / un département dans la recherche — on évite d’afficher les {{ CENTRES_RESSOURCES.length }} centres d’un coup.
+          </p>
+        </div>
+
+        <div v-else-if="centresFiltres.length === 0" class="text-center py-16 text-gray-500 space-y-4">
           <p>Aucun centre pour ces critères.</p>
           <button
             type="button"

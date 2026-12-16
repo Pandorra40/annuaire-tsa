@@ -24,8 +24,18 @@ usePageSeo({
     <section class="bg-gray-50 py-12">
       <div class="max-w-3xl mx-auto px-6 space-y-6">
 
+        <nav aria-label="Sommaire" class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 text-sm">
+          <p class="font-semibold text-gray-900 mb-2">Sur cette page</p>
+          <ul class="flex flex-col gap-1.5 text-indigo-700">
+            <li><a href="#essentiel" class="hover:underline">L'essentiel</a></li>
+            <li><a href="#en-pratique" class="hover:underline">Votre fiche, en pratique</a></li>
+            <li><a href="#cadre-juridique" class="hover:underline">Cadre juridique</a></li>
+            <li><a href="#vos-droits" class="hover:underline">Vos droits</a></li>
+          </ul>
+        </nav>
+
         <!-- RÉSUMÉ -->
-        <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-7">
+        <div id="essentiel" class="bg-white rounded-2xl border border-gray-200 shadow-sm p-7 scroll-mt-28">
           <h2 class="font-black text-gray-900 text-xl mb-3">L'essentiel</h2>
           <p class="text-gray-600 leading-relaxed mb-4">
             L'Annuaire TSA recense des professionnels spécialisés dans les troubles du
@@ -56,7 +66,7 @@ usePageSeo({
 
         <!-- EN PRATIQUE — placé avant le juridique : c'est ce qu'un praticien vient
              chercher, et la plupart n'ont pas besoin de lire la suite. -->
-        <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-7">
+        <div id="en-pratique" class="bg-white rounded-2xl border border-gray-200 shadow-sm p-7 scroll-mt-28">
           <h2 class="font-black text-gray-900 text-xl mb-1">Votre fiche, en pratique</h2>
           <p class="text-gray-500 mb-6">Trois situations, trois réponses courtes.</p>
 
@@ -105,7 +115,7 @@ usePageSeo({
         </div>
 
         <!-- SÉPARATEUR : signale au praticien qu'il peut s'arrêter là -->
-        <div class="pt-6 pb-1 text-center">
+        <div id="cadre-juridique" class="pt-6 pb-1 text-center scroll-mt-28">
           <p class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Le cadre juridique</p>
           <p class="text-sm text-gray-500 max-w-md mx-auto leading-relaxed">
             Ce qui suit détaille vos droits et leur fondement. Vous n'avez pas besoin de
@@ -358,7 +368,7 @@ usePageSeo({
 
         <!-- DROITS -->
         <div class="bg-white rounded-2xl border border-indigo-200 shadow-sm p-7">
-          <h2 class="font-black text-gray-900 text-xl mb-3">Vos droits</h2>
+          <h2 id="vos-droits" class="font-black text-gray-900 text-xl mb-3 scroll-mt-28">Vos droits</h2>
           <p class="text-gray-600 leading-relaxed">
             Vous disposez des droits d'accès, de rectification, d'effacement,
             d'opposition, de limitation et de portabilité.

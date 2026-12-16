@@ -20,3 +20,15 @@ export function telephoneHref(tel?: string | null): string {
   const raw = tel.replace(/[\s.-]/g, '')
   return raw ? `tel:${raw}` : ''
 }
+
+/**
+ * Champ « adresse » parfois rempli avec un n° de téléphone (imports).
+ * Sert à ne pas afficher ça sous le titre Localisation.
+ */
+export function ressembleAUnTelephone(valeur?: string | null): boolean {
+  if (!valeur) return false
+  const trim = valeur.trim()
+  if (!trim || /[a-zA-Zàâäéèêëïîôùûüç]/.test(trim)) return false
+  const digits = trim.replace(/\D/g, '')
+  return digits.length >= 10 && digits.length <= 12
+}

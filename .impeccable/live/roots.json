@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "appRoot": "/mnt/stockage/Téléchargements/TSA/annuaire-tsa-nuxt",
+  "repoRoot": "/mnt/stockage/Téléchargements/TSA/annuaire-tsa-nuxt",
+  "contextRoot": "/mnt/stockage/Téléchargements/TSA/annuaire-tsa-nuxt",
+  "sessionRoot": "/mnt/stockage/Téléchargements/TSA/annuaire-tsa-nuxt/.impeccable/live",
+  "productPath": "/mnt/stockage/Téléchargements/TSA/annuaire-tsa-nuxt/PRODUCT.md",
+  "designPath": "/mnt/stockage/Téléchargements/TSA/annuaire-tsa-nuxt/DESIGN.md",
+  "resolvedFrom": "cwd"
+}

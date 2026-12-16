@@ -1,4 +1,5 @@
 import type { RowDataPacket } from 'mysql2'
+import { setResponseStatus } from 'h3'
 import { getDb } from '~~/server/utils/db'
 import { apiError } from '~~/server/utils/errors'
 import { rateLimit } from '~~/server/utils/request'
@@ -12,6 +13,12 @@ export default defineEventHandler(async (event) => {
 
   const data = await readBody<Record<string, unknown>>(event)
   if (!data) apiError(400, 'Données invalides')
+
+  // Honeypot : même réponse 201 qu'un envoi réel (ne pas révéler le piège).
+  if (data.hp) {
+    setResponseStatus(event, 201)
+    return { ok: true }
+  }
 
   const motif = String(data.motif ?? '').trim()
   if (!motif) apiError(400, 'Motif obligatoire')
