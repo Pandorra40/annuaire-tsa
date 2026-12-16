@@ -253,7 +253,8 @@ export default defineNuxtConfig({
         { src: '/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
       ]
     },
-    workbox: {
+    // @vite-pwa/nuxt v2 : `workbox` renommé en `generateSW`.
+    generateSW: {
       // Site statique multi-pages (SSG) : chaque page a son propre HTML prérendu.
       // PAS de navigateFallback vers '/' (cassait /livres et les autres pages au
       // rechargement, car le SW servait l'accueil à la place de la vraie page).
