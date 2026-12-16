@@ -278,37 +278,9 @@ html.contraste .notes-content blockquote { border-left-color: #000000; color: #0
   }
 }
 
-/* Titre hero : ancien radiant (arc-en-ciel vif, identité du logo). */
+/* Titres hero : un seul radiant vif (arc-en-ciel, identité du logo) partout. */
 .text-degrade-hero {
   background-image: linear-gradient(90deg, #f87171 0%, #fb923c 20%, #fbbf24 40%, #4ade80 60%, #60a5fa 80%, #a78bfa 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: #1B1830;
-}
-.text-degrade-hero-asso {
-  background-image: linear-gradient(90deg, #15803d 0%, #1d4ed8 50%, #6d28d9 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: #1B1830;
-}
-.text-degrade-hero-cra {
-  background-image: linear-gradient(90deg, #6d28d9 0%, #1d4ed8 50%, #15803d 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: #1B1830;
-}
-.text-degrade-hero-video {
-  background-image: linear-gradient(90deg, #be185d 0%, #6d28d9 50%, #1d4ed8 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: #1B1830;
-}
-.text-degrade-dept {
-  background-image: linear-gradient(135deg, #4338ca, #6d28d9);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;

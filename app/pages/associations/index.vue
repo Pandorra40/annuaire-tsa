@@ -150,7 +150,7 @@ const servicesOuverts = ref(false)
         </div>
         <h1 class="text-5xl sm:text-6xl font-black text-gray-900 mb-5 tracking-tight leading-tight">
           Associations<br>
-          <span class="text-degrade-hero-asso">TSA en France</span>
+          <span class="text-degrade-hero">TSA en France</span>
         </h1>
         <p class="text-gray-700 text-lg max-w-2xl mx-auto leading-relaxed">
           Associations de familles, de personnes concernées et de professionnels spécialisés dans les troubles du spectre autistique.

@@ -94,7 +94,7 @@ function degrade(nom: string) {
         </div>
         <h1 class="text-4xl sm:text-6xl font-black leading-tight mb-5 tracking-tight text-gray-900">
           Comprendre l'autisme<br />
-          <span class="text-degrade-hero-video">en vidéo</span>
+          <span class="text-degrade-hero">en vidéo</span>
         </h1>
         <p class="text-gray-500 text-lg max-w-2xl mx-auto leading-relaxed">
           Des chaînes et des vidéos choisies une par une. Tout le monde n'a pas le temps

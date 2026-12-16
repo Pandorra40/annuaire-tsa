@@ -209,7 +209,7 @@ function initiales(nom: string) {
         </div>
         <h1 class="text-5xl sm:text-6xl font-black text-gray-900 mb-5 tracking-tight leading-tight">
           Centres Ressources<br>
-          <span class="text-degrade-hero-cra">Autisme en France</span>
+          <span class="text-degrade-hero">Autisme en France</span>
         </h1>
         <p class="text-gray-700 text-lg max-w-2xl mx-auto leading-relaxed">
           Les CRA accompagnent les personnes concernées, leurs proches et les professionnels. Comprenez le parcours de diagnostic et trouvez le centre de votre région.

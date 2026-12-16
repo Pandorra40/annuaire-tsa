@@ -164,7 +164,7 @@ const voisins = computed(() =>
           ← Retour à l'annuaire
         </NuxtLink>
         <div class="flex items-center gap-4 mb-2">
-          <div class="text-5xl font-black text-degrade-dept">{{ num }}</div>
+          <div class="text-5xl font-black text-degrade-hero">{{ num }}</div>
           <h1 class="text-3xl font-black text-gray-900">{{ nomDept }}</h1>
         </div>
         <p class="text-gray-500 text-lg">Praticiens spécialisés TSA dans ce département</p>

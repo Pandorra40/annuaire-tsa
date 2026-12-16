@@ -17,7 +17,7 @@ Sobre, clair, rassurant. Projet familial / santé (YMYL) : pas de SaaS « purple
 - Accent UI : indigo (liens, focus)
 - Métiers : couleurs dédiées via `couleurMetier`
 - Mode **contraste élevé** (`html.contraste`) à la place d’un dark mode
-- Heroes : classe `.text-degrade-hero` — radiant vif (identité logo) ; variantes asso/CRA/vidéo restent plus sobres
+- Heroes : classe `.text-degrade-hero` — **un seul** radiant vif (identité logo) sur tous les titres colorés
 
 ## Layout & components
 
