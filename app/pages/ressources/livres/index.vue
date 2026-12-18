@@ -196,7 +196,7 @@ const loadingNewReleases = computed(() =>
             v-for="livre in classiques"
             :key="livre.id"
             v-bind="livre.lien
-              ? { href: livre.lien, target: '_blank', rel: 'noopener', 'aria-label': `Voir « ${livre.titre} »` }
+              ? { 'href': livre.lien, 'target': '_blank', 'rel': 'noopener', 'aria-label': `Voir « ${livre.titre} »` }
               : {}"
             class="bg-amber-50 rounded-2xl border border-amber-100 p-5 hover:shadow-md hover:-translate-y-1 transition-all duration-200 block"
             :class="livre.lien ? 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600' : ''"
@@ -245,7 +245,7 @@ const loadingNewReleases = computed(() =>
             v-for="(livre, i) in newReleases"
             :key="i"
             v-bind="livre.lien
-              ? { href: livre.lien, target: '_blank', rel: 'noopener', 'aria-label': `Voir « ${livre.titre} » sur le catalogue BnF` }
+              ? { 'href': livre.lien, 'target': '_blank', 'rel': 'noopener', 'aria-label': `Voir « ${livre.titre} » sur le catalogue BnF` }
               : {}"
             class="bg-white rounded-2xl border border-gray-200 p-5 hover:shadow-md hover:-translate-y-1 transition-all duration-200 block"
             :class="livre.lien ? 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600' : ''"
