@@ -51,6 +51,8 @@ Livres et vidéos au même niveau dans le menu : deux façons de s’informer, s
 #### Livres (`/ressources/livres/`)
 - Une sélection éditoriale de « grands classiques »
 - Les parutions récentes, mises à jour via la BnF (data.bnf.fr)
+- Les suggestions de la communauté, publiées après relecture
+- Recherche et filtres par catégorie sur les classiques et les suggestions
 - Suggestion d’un livre sans créer de compte
 
 #### Vidéos (`/ressources/videos/`)

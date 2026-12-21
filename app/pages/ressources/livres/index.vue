@@ -10,7 +10,7 @@ import {
 
 usePageSeo({
   title: 'Livres TSA — Sélection de livres sur l\'autisme',
-  description: 'Sélection collaborative et gratuite de livres sur le trouble du spectre autistique — grands classiques et dernières parutions.',
+  description: 'Sélection collaborative et gratuite de livres sur le trouble du spectre autistique — grands classiques, dernières parutions et suggestions de la communauté.',
   path: '/ressources/livres'
 })
 
@@ -54,11 +54,23 @@ const { correspond, suggestions } = useOramaRecherche(search, {
   toSuggestions: suggestionsLivre
 })
 
+function livrePasseFiltres(l: Livre) {
+  const cat = !activecat.value || l.categorie === activecat.value
+  return correspond(l) && cat
+}
+
 const classiques = computed(() =>
-  livres.value.filter((l: Livre) => {
-    const cat = !activecat.value || l.categorie === activecat.value
-    return l.type === 'classique' && correspond(l) && cat
-  })
+  livres.value.filter((l: Livre) => l.type === 'classique' && livrePasseFiltres(l))
+)
+
+// Validées en admin avec type « suggestion » : publiées en base, invisibles
+// tant que la page ne les liste pas (seuls les classiques étaient affichés).
+const communautaires = computed(() =>
+  livres.value.filter((l: Livre) => l.type === 'suggestion' && livrePasseFiltres(l))
+)
+
+const aDesCommunautaires = computed(() =>
+  livres.value.some((l: Livre) => l.type === 'suggestion')
 )
 
 function cleanTags(subjects?: string[]) {
@@ -139,7 +151,7 @@ const loadingNewReleases = computed(() =>
           <span class="text-degrade-hero">livre sur le TSA</span>
         </h1>
         <p class="text-gray-500 text-lg max-w-2xl mx-auto mb-8 leading-relaxed">
-          Sélection collaborative et gratuite de livres sur le trouble du spectre autistique — grands classiques et dernières parutions.
+          Sélection collaborative et gratuite de livres sur le trouble du spectre autistique — grands classiques, dernières parutions et suggestions de la communauté.
         </p>
         <NuxtLink to="/ressources/livres/suggerer" class="inline-flex items-center gap-2 px-6 py-3 bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-700 transition-colors">
           + Suggérer un livre
@@ -266,6 +278,53 @@ const loadingNewReleases = computed(() =>
                   <span v-for="tag in livre.tags" :key="tag" class="px-2 py-0.5 bg-indigo-50 text-indigo-700 text-xs font-medium rounded-full">{{ tag }}</span>
                 </div>
                 <p v-if="livre.lien" class="text-xs font-semibold text-indigo-600 mt-2">Catalogue BnF →</p>
+              </div>
+            </div>
+          </component>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUGGESTIONS COMMUNAUTÉ -->
+    <section v-if="aDesCommunautaires" class="bg-indigo-50/60 py-16">
+      <div class="max-w-5xl mx-auto px-6">
+        <div class="text-center mb-10">
+          <span class="text-indigo-600 font-semibold text-sm uppercase tracking-wider">💬 Bibliothèque collaborative</span>
+          <h2 class="text-3xl font-black text-gray-900 mt-2">Suggestions de la communauté</h2>
+          <p class="text-gray-500 mt-2">Livres proposés par les visiteurs et publiés après relecture</p>
+        </div>
+
+        <div v-if="enChargement" class="text-center py-8 text-gray-500 text-sm">
+          Chargement des livres…
+        </div>
+
+        <div v-else-if="communautaires.length === 0" class="text-center py-12 text-gray-500">
+          Aucune suggestion pour ce filtre.
+        </div>
+
+        <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <component
+            :is="livre.lien ? 'a' : 'div'"
+            v-for="livre in communautaires"
+            :key="livre.id"
+            v-bind="livre.lien
+              ? { 'href': livre.lien, 'target': '_blank', 'rel': 'noopener', 'aria-label': `Voir « ${livre.titre} »` }
+              : {}"
+            class="bg-white rounded-2xl border border-indigo-100 p-5 hover:shadow-md hover:-translate-y-1 transition-all duration-200 block"
+            :class="livre.lien ? 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600' : ''"
+          >
+            <div class="flex gap-3">
+              <div class="w-14 h-20 rounded-xl flex items-center justify-center text-2xl font-black text-white shrink-0 shadow-sm" style="background: linear-gradient(135deg, #6366f1, #4f46e5)">
+                {{ livre.titre.charAt(0).toUpperCase() }}
+              </div>
+              <div class="flex-1 min-w-0">
+                <h3 class="font-bold text-sm leading-snug text-gray-900">{{ livre.titre }}</h3>
+                <p class="text-xs text-gray-500 mt-0.5">{{ livre.auteur }}{{ livre.annee ? ` · ${livre.annee}` : '' }}</p>
+                <p v-if="livre.description" class="text-xs text-gray-600 mt-2 line-clamp-3">{{ livre.description }}</p>
+                <div class="mt-3">
+                  <span v-if="livre.categorie" class="px-2 py-0.5 bg-indigo-50 text-indigo-700 text-xs font-medium rounded-full" :class="livre.categorie === 'bd' ? 'uppercase' : 'capitalize'">{{ livre.categorie }}</span>
+                </div>
+                <p v-if="livre.lien" class="text-xs font-semibold text-indigo-600 mt-2">Voir la fiche →</p>
               </div>
             </div>
           </component>
