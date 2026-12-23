@@ -291,7 +291,7 @@ const loadingNewReleases = computed(() =>
         <div class="text-center mb-10">
           <span class="text-indigo-600 font-semibold text-sm uppercase tracking-wider">💬 Bibliothèque collaborative</span>
           <h2 class="text-3xl font-black text-gray-900 mt-2">Suggestions de la communauté</h2>
-          <p class="text-gray-500 mt-2">Livres proposés par les visiteurs et publiés après relecture</p>
+          <p class="text-gray-500 mt-2">Livres proposés par les visiteurs</p>
         </div>
 
         <div v-if="enChargement" class="text-center py-8 text-gray-500 text-sm">

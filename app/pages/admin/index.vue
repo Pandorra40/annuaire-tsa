@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { MOTIF_RETRAIT, MOTIF_RETRAIT_ASSOCIATION } from '~/types/index'
 import type { Praticien, Signalement, SuggestionPraticien } from '~/types'
+import { libelleIdentifiant } from '~/utils/identifiant'
 
 definePageMeta({ layout: 'admin', middleware: 'admin' })
 useSeoMeta({ title: 'Administration — Annuaire TSA' })
@@ -500,7 +501,7 @@ function ignorerSignalement(id: number) {
                   <div class="text-sm text-gray-500">
                     {{ d.type }} · {{ d.ville }}{{ d.ville2 ? ' + ' + d.ville2 : '' }} ({{ d.departement }}{{ d.departement2 ? ', ' + d.departement2 : '' }})
                   </div>
-                  <div v-if="d.adeli" class="text-xs text-gray-500 mt-1">ADELI/RPPS : {{ d.adeli }}</div>
+                  <div v-if="d.adeli" class="text-xs text-gray-500 mt-1">{{ libelleIdentifiant(d.adeli, d.type) }} : {{ d.adeli }}</div>
                   <div v-if="d.adresse" class="text-xs text-gray-500 mt-1">{{ d.adresse }}</div>
                   <div v-if="d.adresse2" class="text-xs text-gray-500 mt-1">2e lieu : {{ d.adresse2 }}</div>
                   <div v-if="d.delai" class="text-xs text-gray-500 mt-1">Délai : {{ d.delai }}</div>

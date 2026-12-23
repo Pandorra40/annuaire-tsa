@@ -234,17 +234,6 @@ function initiales(nom: string) {
           </p>
         </div>
 
-        <!-- AVERTISSEMENT -->
-        <div class="rounded-2xl border border-amber-200 bg-amber-50 p-5 mb-12 flex gap-4">
-          <span class="text-2xl shrink-0" aria-hidden="true">⚠️</span>
-          <div>
-            <p class="font-bold text-amber-900 mb-1">On ne consulte pas un CRA de sa propre initiative</p>
-            <p class="text-sm text-amber-800 leading-relaxed">
-              C'est votre médecin — généraliste, pédiatre ou psychiatre — qui vous oriente vers un CRA s'il souhaite un avis complémentaire. Le diagnostic commence toujours par les premières lignes.
-            </p>
-          </div>
-        </div>
-
         <!-- LES 3 NIVEAUX -->
         <div class="grid gap-5 md:grid-cols-3 mb-8">
           <div
