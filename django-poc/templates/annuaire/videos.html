@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero"><div class="wrap">
+  <h1>Vidéos et chaînes</h1>
+  <p><a href="/ressources/livres">Livres</a> · <a href="/ressources/videos">Vidéos</a></p>
+  <p class="lead">Le lecteur YouTube ne se charge qu'après un clic. Une chaîne est un lien sortant.</p>
+  <form class="card" method="get">
+    <label for="q">Recherche</label>
+    <input id="q" type="search" name="q" value="{{ q }}">
+    <p><button type="submit">Rechercher</button></p>
+  </form>
+</div></section>
+<section class="wrap">
+  <h2>Chaînes</h2>
+  {% for v in chaines %}
+    <article class="card">
+      <h3><a href="{{ v.url }}" rel="noopener noreferrer">{{ v.titre }}</a></h3>
+      <p>{{ v.chaine }}</p>
+      <p>{{ v.pourquoi }}</p>
+    </article>
+  {% empty %}<p class="muted">Aucune chaîne.</p>{% endfor %}
+  <h2>Vidéos</h2>
+  {% for v in videos %}
+    <article class="card">
+      <h3>{{ v.titre }}</h3>
+      <p>{{ v.chaine }}{% if v.duree %} · {{ v.duree }}{% endif %}</p>
+      <p>{{ v.pourquoi }}</p>
+      {% if v.youtube_id %}
+        <p><a class="btn" href="https://www.youtube-nocookie.com/embed/{{ v.youtube_id }}" rel="noopener noreferrer">Voir la vidéo (YouTube, après clic)</a></p>
+      {% endif %}
+    </article>
+  {% empty %}<p class="muted">Aucune vidéo.</p>{% endfor %}
+</section>
+{% endblock %}

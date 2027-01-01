@@ -1,0 +1,53 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title|default:"Annuaire TSA" }}</title>
+  {% if noindex %}<meta name="robots" content="noindex">{% endif %}
+  <link rel="icon" href="{% static 'annuaire/favicon.ico' %}">
+  <link rel="stylesheet" href="{% static 'annuaire/site.css' %}">
+</head>
+<body>
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <div class="rainbow" aria-hidden="true"></div>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/">
+        <img src="{% static 'annuaire/logo-tsa.svg' %}" alt="" width="36" height="36">
+        <span>Annuaire TSA</span>
+      </a>
+      <nav aria-label="Principal">
+        <a href="/">Annuaire</a>
+        <a href="/associations">Associations</a>
+        <a href="/cra">CRA</a>
+        <a href="/ressources/livres">Ressources</a>
+        <a href="/suggerer">Suggérer</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenu">
+    {% if messages %}
+      <div class="wrap">
+        {% for message in messages %}
+          <p class="flash flash-{{ message.tags }}">{{ message }}</p>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>Annuaire collaboratif et gratuit. Informations indicatives, pas un avis médical.</p>
+      <nav aria-label="Pied de page">
+        <a href="/apropos">À propos</a>
+        <a href="/contact">Contact</a>
+        <a href="/mentions">Mentions légales</a>
+        <a href="/donnees-praticiens">Données praticiens</a>
+        <a href="/remerciements">Remerciements</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

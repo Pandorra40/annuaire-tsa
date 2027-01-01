@@ -1,0 +1,48 @@
+# Exemple de stack Portainer. L'admin n'est joignable que depuis ADMIN_ALLOWED_CIDRS
+# (réseau NetBird). Le site public passe par Nginx Proxy Manager.
+services:
+  annuaire:
+    build: .
+    image: annuaire-tsa-django-poc:local
+    container_name: annuaire-tsa-django-poc
+    restart: unless-stopped
+    read_only: true
+    user: "10001:10001"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    volumes:
+      - sqlite_data:/data
+    ports:
+      - "8000:8000"
+    environment:
+      DJANGO_DEBUG: "0"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Définir DJANGO_SECRET_KEY}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-http://localhost:8000}
+      DJANGO_ADMIN_PATH: ${DJANGO_ADMIN_PATH:-gestion-interne}
+      DJANGO_ADMIN_ALLOWED_CIDRS: ${DJANGO_ADMIN_ALLOWED_CIDRS:-}
+      DJANGO_BEHIND_PROXY: ${DJANGO_BEHIND_PROXY:-1}
+      DJANGO_HSTS_SECONDS: ${DJANGO_HSTS_SECONDS:-0}
+      DJANGO_PUBLIC_BASE_URL: ${DJANGO_PUBLIC_BASE_URL:-http://localhost:8000}
+      DJANGO_EMAIL_BACKEND: ${DJANGO_EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
+      DJANGO_EMAIL_HOST: ${DJANGO_EMAIL_HOST:-}
+      DJANGO_EMAIL_PORT: ${DJANGO_EMAIL_PORT:-587}
+      DJANGO_EMAIL_HOST_USER: ${DJANGO_EMAIL_HOST_USER:-}
+      DJANGO_EMAIL_HOST_PASSWORD: ${DJANGO_EMAIL_HOST_PASSWORD:-}
+      DJANGO_DEFAULT_FROM_EMAIL: ${DJANGO_DEFAULT_FROM_EMAIL:-Annuaire TSA <annuaire.tsa@gmail.com>}
+      DJANGO_SUPERUSER_USERNAME: ${DJANGO_SUPERUSER_USERNAME:-}
+      DJANGO_SUPERUSER_EMAIL: ${DJANGO_SUPERUSER_EMAIL:-}
+      DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD:-}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/robots.txt')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    # Pas de socket Docker, pas de privilèges, rootfs lecture seule hors volume /data.
+
+volumes:
+  sqlite_data:

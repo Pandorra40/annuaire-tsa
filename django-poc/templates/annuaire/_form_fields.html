@@ -1,0 +1,14 @@
+{{ form.non_field_errors }}
+{% for field in form %}
+  {% if field.name != "hp" and field.name != "started" %}
+    <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+    {{ field }}
+    {{ field.errors }}
+  {% endif %}
+{% endfor %}
+{% if form.hp %}
+  <div class="hp" aria-hidden="true">
+    <label for="{{ form.hp.id_for_label }}">Ne pas remplir</label>
+    {{ form.hp }}
+  </div>
+{% endif %}

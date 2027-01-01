@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero"><div class="wrap">
+  <h1>Livres</h1>
+  <p><a href="/ressources/livres">Livres</a> · <a href="/ressources/videos">Vidéos</a> · <a href="/ressources/livres/suggerer">Suggérer un livre</a></p>
+  <form class="card" method="get">
+    <label for="q">Recherche</label>
+    <input id="q" type="search" name="q" value="{{ q }}">
+    <p><button type="submit">Rechercher</button></p>
+  </form>
+</div></section>
+<section class="wrap">
+  {% for livre in livres %}
+    <article class="card">
+      <h2>{{ livre.titre }}</h2>
+      <p>{{ livre.auteur }}{% if livre.annee %} · {{ livre.annee }}{% endif %}{% if livre.categorie %} · {{ livre.categorie }}{% endif %}</p>
+      {% if livre.description %}<p>{{ livre.description }}</p>{% endif %}
+      {% if livre.lien %}<p><a href="{{ livre.lien }}" rel="noopener noreferrer">Lien</a></p>{% endif %}
+    </article>
+  {% empty %}
+    <div class="card"><p>Aucun livre ne correspond.</p></div>
+  {% endfor %}
+</section>
+{% endblock %}

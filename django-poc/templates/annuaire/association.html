@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<article class="wrap page">
+  <p><a href="/associations">← Associations</a></p>
+  <h1>{{ association.nom }}</h1>
+  <div class="card">
+    <p>{{ association.ville }} ({{ association.departement }})</p>
+    {% if association.type_association %}<p>{{ association.type_association }}</p>{% endif %}
+    {% if association.adresse %}<p>{{ association.adresse }}</p>{% endif %}
+    {% if association.telephone %}<p>Téléphone : <a href="tel:{{ association.telephone }}">{{ association.telephone }}</a></p>{% endif %}
+    {% if association.email %}<p>E-mail : <a href="mailto:{{ association.email }}">{{ association.email }}</a></p>{% endif %}
+    {% if association.site_web %}<p>Site : <a href="{{ association.site_web }}" rel="noopener noreferrer">{{ association.site_web }}</a></p>{% endif %}
+    {% if association.services %}<p>Services : {{ association.services }}</p>{% endif %}
+    {% if association.age_public %}<p>Public : {{ association.age_public }}</p>{% endif %}
+    {% if association.description %}<p class="note">{{ association.description }}</p>{% endif %}
+  </div>
+  <p><a href="/signaler?type=association&id={{ association.id }}">Signaler une erreur ou demander un retrait</a></p>
+</article>
+{% endblock %}

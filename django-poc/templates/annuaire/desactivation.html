@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <title>{{ title }} — Annuaire TSA</title>
+  <link rel="stylesheet" href="/static/annuaire/site.css">
+</head>
+<body>
+  <main class="wrap page-loose">
+    <div class="card">
+      {% if etat == "confirmer" %}
+        <h1>Couper le formulaire de contact</h1>
+        <p>Vous êtes sur le point de désactiver le formulaire de contact de votre fiche. Les visiteurs ne pourront plus vous écrire depuis le site, et votre fiche restera en ligne. Rien n'est fait tant que vous n'avez pas confirmé.</p>
+        <form method="post" action="/api/contact">
+          {% csrf_token %}
+          <input type="hidden" name="desactiver" value="{{ token }}">
+          <button type="submit">Confirmer la désactivation</button>
+        </form>
+      {% elif etat == "fait" %}
+        <h1>Formulaire désactivé</h1>
+        <p>Le formulaire de contact de votre fiche est désormais coupé. Pour le réactiver, écrivez à <a href="mailto:annuaire.tsa@gmail.com">annuaire.tsa@gmail.com</a>.</p>
+      {% else %}
+        <h1>Lien invalide</h1>
+        <p>Ce lien est incomplet ou a été tronqué. Écrivez à <a href="mailto:annuaire.tsa@gmail.com">annuaire.tsa@gmail.com</a>.</p>
+      {% endif %}
+    </div>
+  </main>
+</body>
+</html>

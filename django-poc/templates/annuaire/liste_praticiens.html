@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="wrap page">
+  <h1>{{ titre }}</h1>
+  {% if not praticiens %}
+    <div class="card"><p>Aucun praticien publié pour cette zone.</p></div>
+  {% endif %}
+  {% for p in praticiens %}
+    <article class="card">
+      <h2><a href="/praticien/{{ p.id }}">{{ p.nom }}</a></h2>
+      <p><span class="badge">{{ p.type }}</span> · {{ p.ville }} ({{ p.departement }})</p>
+    </article>
+  {% endfor %}
+</section>
+{% endblock %}

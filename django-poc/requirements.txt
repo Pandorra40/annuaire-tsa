@@ -1,0 +1,7 @@
+# Dépendances directes, versions figées. Transitives installées par pip :
+# asgiref, sqlparse (Django) ; argon2-cffi-bindings, cffi, pycparser (Argon2) ;
+# packaging (gunicorn).
+Django==5.2.20
+gunicorn==23.0.0
+argon2-cffi==25.1.0
+whitenoise==6.12.0

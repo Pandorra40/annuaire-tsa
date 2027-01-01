@@ -1,0 +1,35 @@
+name: ci-django-poc
+
+on:
+  push:
+    paths:
+      - "django-poc/**"
+      - ".github/workflows/ci-django-poc.yml"
+  pull_request:
+    paths:
+      - "django-poc/**"
+      - ".github/workflows/ci-django-poc.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: django-poc
+    env:
+      DJANGO_DEBUG: "1"
+      DJANGO_SECRET_KEY: ci-only-not-for-production
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,testserver
+      DJANGO_ADMIN_PATH: gestion-interne
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installer les dépendances figées
+        run: pip install -r requirements.txt
+      - name: Tests
+        run: python manage.py test tests

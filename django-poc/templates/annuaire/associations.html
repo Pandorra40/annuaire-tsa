@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero"><div class="wrap">
+  <h1>Associations TSA</h1>
+  <p class="lead">Associations de familles, de personnes concernées et de professionnels.</p>
+  <form class="card" method="get">
+    <label for="q">Recherche</label>
+    <input id="q" type="search" name="q" value="{{ q }}" placeholder="Nom, ville, département, service">
+    <p><button type="submit">Rechercher</button> · <a href="/associations/suggerer">Suggérer une association</a></p>
+  </form>
+</div></section>
+<section class="wrap">
+  <p class="muted">{{ associations|length }} association{{ associations|length|pluralize }}</p>
+  {% for a in associations %}
+    <article class="card">
+      <h2><a href="/association/{{ a.id }}">{{ a.nom }}</a></h2>
+      <p>{{ a.ville }} ({{ a.departement }}){% if a.type_association %} · {{ a.type_association }}{% endif %}</p>
+    </article>
+  {% empty %}
+    <div class="card"><p>Aucune association ne correspond.</p></div>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero"><div class="wrap">
+  <h1>Centres Ressources Autisme</h1>
+  <p class="lead">Trouvez le CRA de votre région. Parcours de diagnostic : médecin de premier niveau, équipe de deuxième niveau, puis situations complexes orientées vers le CRA.</p>
+  <form class="card filters" method="get">
+    <div>
+      <label for="q">Recherche</label>
+      <input id="q" type="search" name="q" value="{{ q }}">
+    </div>
+    <div>
+      <label for="cat">Type</label>
+      <select id="cat" name="cat">
+        <option value="CRA" {% if cat == "CRA" %}selected{% endif %}>CRA</option>
+        <option value="IntimAgir" {% if cat == "IntimAgir" %}selected{% endif %}>IntimAgir</option>
+        <option value="Autre" {% if cat == "Autre" %}selected{% endif %}>Spécialisés</option>
+        <option value="National" {% if cat == "National" %}selected{% endif %}>National</option>
+        <option value="tous" {% if cat == "tous" %}selected{% endif %}>Tous</option>
+      </select>
+    </div>
+    <div>
+      <label for="region">Région</label>
+      <select id="region" name="region">
+        <option value="">Toutes</option>
+        {% for r in regions %}<option value="{{ r }}" {% if region == r %}selected{% endif %}>{{ r }}</option>{% endfor %}
+      </select>
+    </div>
+    <div><button type="submit">Filtrer</button></div>
+  </form>
+</div></section>
+<section class="wrap">
+  {% if cat == "IntimAgir" %}<p class="lead">{{ description_intimagir }}</p>{% endif %}
+  {% for region, centres in groupes.items %}
+    <h2>{{ region }}</h2>
+    {% for c in centres %}
+      <article class="card">
+        <h3>{{ c.nom }}</h3>
+        <p class="muted">{{ c.categorie }} · {{ c.departements|join:", " }}</p>
+        {% if c.adresse %}<p>{{ c.adresse }}{% if c.codePostal %} — {{ c.codePostal }}{% endif %} {{ c.ville }}</p>{% endif %}
+        {% if c.telephone %}<p>Tél. {{ c.telephone }}</p>{% endif %}
+        {% if c.email %}<p>{{ c.email }}</p>{% endif %}
+        {% if c.siteWeb %}<p><a href="{{ c.siteWeb }}" rel="noopener noreferrer">{{ c.siteWeb }}</a></p>{% endif %}
+        {% if c.specialisation %}<p>{{ c.specialisation }}</p>{% endif %}
+        {% if c.horaires %}<p class="muted">{{ c.horaires }}</p>{% endif %}
+      </article>
+    {% endfor %}
+  {% empty %}
+    <div class="card"><p>Aucun centre ne correspond.</p></div>
+  {% endfor %}
+</section>
+{% endblock %}

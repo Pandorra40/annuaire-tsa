@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div class="wrap">
+    <p class="badge">Annuaire collaboratif · Gratuit · Sans inscription</p>
+    <h1>Trouvez un spécialiste en autisme par ville ou métier</h1>
+    <p class="lead">Psychologues, neuropsychologues, orthophonistes, ergothérapeutes et psychomotriciens spécialisés en autisme et TSA.</p>
+    <form class="card filters" method="get" action="/">
+      <div>
+        <label for="q">Recherche</label>
+        <input id="q" type="search" name="q" value="{{ q }}" placeholder="Ville, département, métier, nom">
+      </div>
+      <div>
+        <label for="type">Métier</label>
+        <select id="type" name="type">
+          <option value="">Tous</option>
+          {% for t in types %}<option value="{{ t }}" {% if type == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="age">Public</label>
+        <select id="age" name="age">
+          <option value="">Tous</option>
+          {% for a in ages %}<option value="{{ a }}" {% if age == a %}selected{% endif %}>{{ a }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="tele">Téléconsultation</label>
+        <select id="tele" name="tele">
+          <option value="">Tous</option>
+          <option value="oui" {% if tele == "oui" %}selected{% endif %}>Oui</option>
+          <option value="non" {% if tele == "non" %}selected{% endif %}>Non</option>
+        </select>
+      </div>
+      <div>
+        <label for="bilans">Bilans</label>
+        <select id="bilans" name="bilans">
+          <option value="">Tous</option>
+          <option value="oui" {% if bilans == "oui" %}selected{% endif %}>Oui</option>
+          <option value="non" {% if bilans == "non" %}selected{% endif %}>Non</option>
+        </select>
+      </div>
+      <div><button type="submit">Filtrer</button></div>
+    </form>
+  </div>
+</section>
+<section class="wrap page">
+  <p class="muted" role="status">{{ total }} praticien{{ total|pluralize }} trouvé{{ total|pluralize }}{% if page.paginator.num_pages > 1 %} — page {{ page.number }} / {{ page.paginator.num_pages }}{% endif %}</p>
+  {% if not page.object_list %}
+    <div class="card"><p>Aucun praticien ne correspond. Élargissez la recherche ou <a href="/suggerer">suggérez une fiche</a>.</p></div>
+  {% endif %}
+  {% for p in page.object_list %}
+    <article class="card">
+      <h2><a href="/praticien/{{ p.id }}">{{ p.nom }}</a></h2>
+      <p><span class="badge">{{ p.type }}</span> · {{ p.ville }} ({{ p.departement }}){% if p.ville2 %} · {{ p.ville2 }} ({{ p.departement2 }}){% endif %}</p>
+      <p class="muted">{% if p.teleconsultation %}Téléconsultation · {% endif %}{% if p.ages %}{{ p.ages_affichage }}{% endif %}</p>
+    </article>
+  {% endfor %}
+  {% if page.has_other_pages %}
+    <div class="pager">
+      {% if page.has_previous %}<a href="?q={{ q }}&type={{ type }}&age={{ age }}&tele={{ tele }}&bilans={{ bilans }}&page={{ page.previous_page_number }}">Précédent</a>{% endif %}
+      {% if page.has_next %}<a href="?q={{ q }}&type={{ type }}&age={{ age }}&tele={{ tele }}&bilans={{ bilans }}&page={{ page.next_page_number }}">Suivant</a>{% endif %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

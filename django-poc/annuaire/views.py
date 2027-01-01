@@ -1,0 +1,570 @@
+from __future__ import annotations
+
+import time
+from datetime import timedelta
+
+from django.conf import settings
+from django.contrib import messages
+from django.core.paginator import Paginator
+from django.db.models import Q
+from django.http import Http404, HttpRequest, HttpResponse, HttpResponseForbidden
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
+
+from .constantes import (
+    AGES_OPTIONS,
+    PAGE_SIZE,
+    SEUIL_VILLE_HUB,
+    TYPES_PRATICIENS,
+    nom_departement,
+)
+from .cra import description_intimagir, filtrer_centres, regions
+from .forms import (
+    ContactPraticienForm,
+    SignalementForm,
+    SuggestionAssociationForm,
+    SuggestionLivreForm,
+    SuggestionPraticienForm,
+)
+from .mail import envoyer_message_praticien
+from .models import (
+    Association,
+    ConfirmationFiche,
+    ContactJournal,
+    Livre,
+    Praticien,
+    PraticienContact,
+    Signalement,
+    SiteSetting,
+    SuggestionAssociation,
+    SuggestionLivre,
+    SuggestionPraticien,
+    Video,
+)
+from .ratelimit import client_ip, reponse_429, trop_de_requetes
+from .search import filtrer_queryset, ids_associations, ids_livres, ids_praticiens, ids_videos
+from .texte import slug_ville, titre_depuis_slug
+
+
+def _publies():
+    return Praticien.objects.filter(statut=Praticien.Statut.PUBLIE).select_related("contact")
+
+
+def _filtrer_praticiens(request: HttpRequest, qs):
+    q = (request.GET.get("q") or "").strip()
+    type_p = request.GET.get("type") or ""
+    age = request.GET.get("age") or ""
+    tele = request.GET.get("tele") or ""
+    bilans = request.GET.get("bilans") or ""
+
+    ids = ids_praticiens(q)
+    if ids is not None:
+        objets = filtrer_queryset(qs, ids)
+    else:
+        objets = list(qs)
+
+    def garder(p: Praticien) -> bool:
+        if type_p and type_p != "tous" and p.type != type_p:
+            return False
+        if age and age != "tous" and age not in p.ages_liste():
+            return False
+        if tele == "oui" and not p.teleconsultation:
+            return False
+        if tele == "non" and p.teleconsultation:
+            return False
+        if bilans == "oui" and p.fait_bilans != 1:
+            return False
+        if bilans == "non" and p.fait_bilans != 0:
+            return False
+        return True
+
+    return [p for p in objets if garder(p)], q, type_p, age, tele, bilans
+
+
+def accueil(request: HttpRequest) -> HttpResponse:
+    qs = _publies()
+    resultats, q, type_p, age, tele, bilans = _filtrer_praticiens(request, qs)
+    paginator = Paginator(resultats, PAGE_SIZE)
+    page = paginator.get_page(request.GET.get("page") or 1)
+    return render(
+        request,
+        "annuaire/accueil.html",
+        {
+            "page": page,
+            "total": len(resultats),
+            "q": q,
+            "type": type_p,
+            "age": age,
+            "tele": tele,
+            "bilans": bilans,
+            "types": TYPES_PRATICIENS,
+            "ages": AGES_OPTIONS,
+            "title": "Annuaire TSA / Autisme — Trouvez un spécialiste par ville ou métier",
+        },
+    )
+
+
+def fiche_praticien(request: HttpRequest, id: int) -> HttpResponse:
+    praticien = get_object_or_404(_publies(), pk=id)
+    contact_form = None
+    if praticien.contact_actif():
+        contact_form = ContactPraticienForm(initial={"started": int(time.time())})
+    return render(
+        request,
+        "annuaire/praticien.html",
+        {
+            "praticien": praticien,
+            "contact_form": contact_form,
+            "title": f"{praticien.nom} — Annuaire TSA",
+        },
+    )
+
+
+@require_POST
+def confirmer_praticien(request: HttpRequest, id: int) -> HttpResponse:
+    praticien = get_object_or_404(_publies(), pk=id)
+    if trop_de_requetes(request, "confirmation", 20, 3600):
+        return reponse_429()
+    ip = client_ip(request)
+    depuis = timezone.now() - timedelta(days=30)
+    deja = ConfirmationFiche.objects.filter(praticien=praticien, ip=ip, created_at__gte=depuis).exists()
+    if not deja:
+        ConfirmationFiche.objects.update_or_create(praticien=praticien, ip=ip, defaults={"created_at": timezone.now()})
+        praticien.confirmations = praticien.confirmations + 1
+        praticien.derniere_confirmation = timezone.now()
+        praticien.save(update_fields=["confirmations", "derniere_confirmation"])
+        messages.success(request, "Merci, la fiche a été confirmée.")
+    else:
+        messages.info(request, "Vous avez déjà confirmé cette fiche récemment.")
+    return redirect(f"/praticien/{praticien.id}")
+
+
+@require_POST
+def contact_praticien(request: HttpRequest, id: int) -> HttpResponse:
+    praticien = get_object_or_404(_publies(), pk=id)
+    if not praticien.contact_actif():
+        return HttpResponseForbidden("Ce praticien ne reçoit pas de messages via le site.")
+    if trop_de_requetes(request, "contact", 10, 3600) or trop_de_requetes(request, "contact_jour", 40, 86400):
+        return reponse_429()
+    form = ContactPraticienForm(request.POST)
+    if form.is_valid():
+        if form.cleaned_data.get("hp"):
+            messages.success(request, "Message envoyé.")
+            return redirect(f"/praticien/{praticien.id}")
+        started = int(form.cleaned_data.get("started") or 0)
+        if int(time.time()) - started < 3:
+            messages.success(request, "Message envoyé.")
+            return redirect(f"/praticien/{praticien.id}")
+        contact = praticien.contact
+        try:
+            envoyer_message_praticien(
+                destinataire=contact.email,
+                nom=form.cleaned_data["nom"],
+                email_visiteur=form.cleaned_data["email"],
+                message=form.cleaned_data["message"],
+                praticien_id=praticien.id,
+                token=contact.token_desact,
+                praticien_nom=praticien.nom,
+            )
+        except Exception:
+            messages.error(request, "L'envoi a échoué. Réessayez plus tard, ou contactez le praticien par téléphone.")
+            return redirect(f"/praticien/{praticien.id}")
+        ContactJournal.objects.create(
+            praticien=praticien,
+            ip=client_ip(request),
+            email_visiteur=form.cleaned_data["email"],
+        )
+        ContactJournal.objects.filter(created_at__lt=timezone.now() - timedelta(days=365)).delete()
+        messages.success(request, "Message transmis au praticien. Son adresse n'est pas affichée.")
+        return redirect(f"/praticien/{praticien.id}")
+    return render(
+        request,
+        "annuaire/praticien.html",
+        {"praticien": praticien, "contact_form": form, "title": f"{praticien.nom} — Annuaire TSA"},
+    )
+
+
+def departement(request: HttpRequest, num: str) -> HttpResponse:
+    code = num.upper()
+    qs = _publies().filter(Q(departement__iexact=code) | Q(departement2__iexact=code))
+    return render(
+        request,
+        "annuaire/liste_praticiens.html",
+        {
+            "praticiens": qs,
+            "titre": f"Praticiens TSA — Département {code} ({nom_departement(code)})",
+            "title": f"Praticiens TSA — Département {code} ({nom_departement(code)})",
+            "noindex": not qs.exists(),
+        },
+    )
+
+
+def ville(request: HttpRequest, slug: str) -> HttpResponse:
+    matches = [p for p in _publies() if slug in p.slug_villes()]
+    nom = titre_depuis_slug(slug)
+    dept = ""
+    if matches:
+        p0 = matches[0]
+        if p0.ville and slug_ville(p0.ville) == slug:
+            nom = p0.ville
+            dept = p0.departement
+        elif p0.ville2:
+            nom = p0.ville2
+            dept = p0.departement2 or p0.departement
+    return render(
+        request,
+        "annuaire/liste_praticiens.html",
+        {
+            "praticiens": matches,
+            "titre": f"Praticiens TSA à {nom}",
+            "title": f"Praticiens TSA à {nom} — Annuaire TSA",
+            "noindex": len(matches) < SEUIL_VILLE_HUB,
+            "dept": dept,
+        },
+    )
+
+
+def associations(request: HttpRequest) -> HttpResponse:
+    qs = Association.objects.filter(statut=Association.Statut.PUBLIE)
+    q = (request.GET.get("q") or "").strip()
+    ids = ids_associations(q)
+    liste = filtrer_queryset(qs, ids) if ids is not None else list(qs)
+    type_a = request.GET.get("type") or ""
+    if type_a:
+        liste = [a for a in liste if a.type_association == type_a]
+    return render(
+        request,
+        "annuaire/associations.html",
+        {"associations": liste, "q": q, "type": type_a, "title": "Associations TSA — Annuaire TSA"},
+    )
+
+
+def fiche_association(request: HttpRequest, id: int) -> HttpResponse:
+    asso = get_object_or_404(Association, pk=id, statut=Association.Statut.PUBLIE)
+    return render(
+        request,
+        "annuaire/association.html",
+        {
+            "association": asso,
+            "noindex": asso.noindex(),
+            "title": f"{asso.nom} — Annuaire TSA",
+        },
+    )
+
+
+def cra(request: HttpRequest) -> HttpResponse:
+    q = (request.GET.get("q") or "").strip()
+    cat = request.GET.get("cat") or "CRA"
+    region = request.GET.get("region") or ""
+    liste = filtrer_centres(q, cat, region)
+    groupes: dict[str, list] = {}
+    for c in liste:
+        groupes.setdefault(c.get("region") or "Autre", []).append(c)
+    return render(
+        request,
+        "annuaire/cra.html",
+        {
+            "groupes": groupes,
+            "q": q,
+            "cat": cat,
+            "region": region,
+            "regions": regions(),
+            "description_intimagir": description_intimagir(),
+            "title": "Centres Ressources Autisme (CRA) — Annuaire TSA",
+        },
+    )
+
+
+def livres(request: HttpRequest) -> HttpResponse:
+    qs = Livre.objects.filter(statut=Livre.Statut.PUBLIE)
+    q = (request.GET.get("q") or "").strip()
+    ids = ids_livres(q)
+    liste = filtrer_queryset(qs, ids) if ids is not None else list(qs)
+    cat = request.GET.get("categorie") or ""
+    if cat:
+        liste = [livre for livre in liste if livre.categorie == cat]
+    classiques = [livre for livre in liste if livre.type != "nouveaute"]
+    return render(
+        request,
+        "annuaire/livres.html",
+        {"livres": classiques, "q": q, "categorie": cat, "title": "Livres TSA — Annuaire TSA"},
+    )
+
+
+def videos(request: HttpRequest) -> HttpResponse:
+    qs = Video.objects.all()
+    q = (request.GET.get("q") or "").strip()
+    ids = ids_videos(q)
+    liste = filtrer_queryset(qs, ids) if ids is not None else list(qs)
+    chaines = [v for v in liste if v.type == Video.Type.CHAINE]
+    vids = [v for v in liste if v.type == Video.Type.VIDEO]
+    return render(
+        request,
+        "annuaire/videos.html",
+        {"chaines": chaines, "videos": vids, "q": q, "title": "Vidéos TSA — Annuaire TSA"},
+    )
+
+
+def _suggestion_post(request, form_class, succes_url, limite_action):
+    if trop_de_requetes(request, f"{limite_action}_tentative", 30, 3600):
+        return reponse_429(), None
+    form = form_class(request.POST)
+    if form.is_valid():
+        if form.cleaned_data.get("hp"):
+            return redirect(succes_url), form
+        if trop_de_requetes(request, limite_action, 5, 3600):
+            return reponse_429(), form
+        return None, form
+    return None, form
+
+
+@require_http_methods(["GET", "POST"])
+def suggerer(request: HttpRequest) -> HttpResponse:
+    if request.method == "POST":
+        early, form = _suggestion_post(request, SuggestionPraticienForm, "/suggerer?ok=1", "suggestion")
+        if early:
+            return early
+        if form.is_valid():
+            ages = ",".join(form.cleaned_data["ages"])
+            SuggestionPraticien.objects.create(
+                nom=form.cleaned_data["nom"],
+                type=form.cleaned_data["type"],
+                ville=form.cleaned_data["ville"],
+                ville2=form.cleaned_data.get("ville2") or None,
+                departement=form.cleaned_data["departement"],
+                departement2=form.cleaned_data.get("departement2") or None,
+                adresse=form.cleaned_data.get("adresse") or None,
+                adresse2=form.cleaned_data.get("adresse2") or None,
+                telephone=form.cleaned_data.get("telephone") or None,
+                site_web=form.cleaned_data.get("site_web") or None,
+                teleconsultation=bool(form.cleaned_data.get("teleconsultation")),
+                delai=form.cleaned_data.get("delai") or None,
+                ages=ages,
+                types_intervention=form.cleaned_data.get("types_intervention") or None,
+                bilans=form.cleaned_data.get("bilans") or None,
+                formations=form.cleaned_data.get("formations") or None,
+                experience=form.cleaned_data.get("experience") or None,
+                modalites=form.cleaned_data.get("modalites") or None,
+                tarifs=form.cleaned_data.get("tarifs") or None,
+                autres_infos=form.cleaned_data.get("autres_infos") or None,
+                adeli=form.cleaned_data.get("adeli"),
+                fait_bilans=1 if form.cleaned_data.get("fait_bilans") else None,
+                contact_auteur=form.cleaned_data.get("contact_auteur") or None,
+                source="communaute",
+            )
+            messages.success(request, "Suggestion enregistrée. Elle sera relue avant publication.")
+            return redirect("/suggerer?ok=1")
+    else:
+        form = SuggestionPraticienForm()
+    return render(
+        request,
+        "annuaire/suggerer.html",
+        {"form": form, "ok": request.GET.get("ok"), "title": "Suggérer un praticien — Annuaire TSA", "noindex": True},
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def suggerer_association(request: HttpRequest) -> HttpResponse:
+    if request.method == "POST":
+        early, form = _suggestion_post(request, SuggestionAssociationForm, "/associations/suggerer?ok=1", "suggestion_asso")
+        if early:
+            return early
+        if form.is_valid():
+            SuggestionAssociation.objects.create(
+                nom=form.cleaned_data["nom"],
+                type_association=form.cleaned_data.get("type_association") or None,
+                ville=form.cleaned_data["ville"],
+                departement=form.cleaned_data["departement"],
+                adresse=form.cleaned_data.get("adresse") or None,
+                telephone=form.cleaned_data.get("telephone") or None,
+                email=form.cleaned_data.get("email") or None,
+                site_web=form.cleaned_data.get("site_web") or None,
+                services=form.cleaned_data.get("services") or None,
+                age_public=form.cleaned_data.get("age_public") or None,
+                description=form.cleaned_data.get("description") or None,
+                contact_auteur=form.cleaned_data.get("contact_auteur") or None,
+            )
+            messages.success(request, "Suggestion enregistrée. Elle sera relue avant publication.")
+            return redirect("/associations/suggerer?ok=1")
+    else:
+        form = SuggestionAssociationForm()
+    return render(
+        request,
+        "annuaire/suggerer_association.html",
+        {"form": form, "ok": request.GET.get("ok"), "title": "Suggérer une association — Annuaire TSA", "noindex": True},
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def suggerer_livre(request: HttpRequest) -> HttpResponse:
+    if request.method == "POST":
+        if trop_de_requetes(request, "suggestion_livre_tentative", 30, 3600):
+            return reponse_429()
+        form = SuggestionLivreForm(request.POST)
+        if form.is_valid():
+            if trop_de_requetes(request, "suggestion_livre", 5, 3600):
+                return reponse_429()
+            SuggestionLivre.objects.create(
+                titre=form.cleaned_data["titre"],
+                auteur=form.cleaned_data["auteur"],
+                annee=form.cleaned_data.get("annee"),
+                categorie=form.cleaned_data.get("categorie") or None,
+                description=form.cleaned_data.get("description") or None,
+                lien=form.cleaned_data.get("lien") or None,
+                contact_auteur=form.cleaned_data.get("contact_auteur") or None,
+            )
+            messages.success(request, "Suggestion enregistrée. Elle sera relue avant publication.")
+            return redirect("/ressources/livres/suggerer?ok=1")
+    else:
+        form = SuggestionLivreForm()
+    return render(
+        request,
+        "annuaire/suggerer_livre.html",
+        {"form": form, "ok": request.GET.get("ok"), "title": "Suggérer un livre — Annuaire TSA", "noindex": True},
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def signaler(request: HttpRequest) -> HttpResponse:
+    asso = request.GET.get("type") == "association" or request.POST.get("type") == "association"
+    cible_id = request.GET.get("id") or request.POST.get("id")
+    if request.method == "POST":
+        if trop_de_requetes(request, "signalement", 5, 3600):
+            return reponse_429()
+        form = SignalementForm(request.POST, association=asso)
+        if form.is_valid():
+            if form.cleaned_data.get("hp"):
+                messages.success(request, "Signalement enregistré.")
+                return redirect("/signaler?ok=1")
+            praticien = association = None
+            if asso:
+                association = get_object_or_404(Association, pk=cible_id)
+            else:
+                praticien = get_object_or_404(Praticien, pk=cible_id)
+            Signalement.objects.create(
+                praticien=praticien,
+                praticien_nom=praticien.nom if praticien else None,
+                association=association,
+                association_nom=association.nom if association else None,
+                motif=form.cleaned_data["motif"],
+                detail=form.cleaned_data.get("detail") or None,
+                contact_auteur=form.cleaned_data.get("contact_auteur") or None,
+            )
+            messages.success(request, "Signalement enregistré. Merci.")
+            return redirect("/signaler?ok=1")
+    else:
+        form = SignalementForm(association=asso)
+    return render(
+        request,
+        "annuaire/signaler.html",
+        {
+            "form": form,
+            "ok": request.GET.get("ok"),
+            "asso": asso,
+            "cible_id": cible_id,
+            "title": "Signaler une erreur — Annuaire TSA",
+            "noindex": True,
+        },
+    )
+
+
+def page_simple(template: str, title: str, noindex: bool = False):
+    def view(request: HttpRequest) -> HttpResponse:
+        extra = {}
+        if template == "annuaire/maintenance.html":
+            extra["message"] = SiteSetting.get(
+                "maintenance_message",
+                "Le site est temporairement en maintenance pour une mise à jour. Merci de revenir dans quelques minutes.",
+            )
+            response = render(request, template, {"title": title, "noindex": True, **extra})
+            response.status_code = 503
+            response["Retry-After"] = "3600"
+            return response
+        return render(request, template, {"title": title, "noindex": noindex, **extra})
+
+    return view
+
+
+@require_http_methods(["GET", "POST"])
+def api_contact(request: HttpRequest) -> HttpResponse:
+    token = (request.GET.get("desactiver") or request.POST.get("desactiver") or "").strip()
+    if request.method == "GET":
+        etat = "confirmer" if len(token) == 32 and all(c in "0123456789abcdef" for c in token) else "invalide"
+        return render(request, "annuaire/desactivation.html", {"etat": etat, "token": token, "noindex": True, "title": "Formulaire de contact"})
+    if trop_de_requetes(request, "desactivation", 30, 3600):
+        return reponse_429()
+    if len(token) != 32 or any(c not in "0123456789abcdef" for c in token):
+        return render(request, "annuaire/desactivation.html", {"etat": "invalide", "token": "", "noindex": True, "title": "Formulaire de contact"}, status=400)
+    updated = PraticienContact.objects.filter(token_desact=token).update(actif=False)
+    etat = "fait" if updated else "fait"
+    return render(request, "annuaire/desactivation.html", {"etat": etat, "token": "", "noindex": True, "title": "Formulaire de contact"})
+
+
+@require_GET
+def robots(request: HttpRequest) -> HttpResponse:
+    lignes = [
+        "User-agent: *",
+        f"Disallow: /{settings.ADMIN_PATH}",
+        "Disallow: /signaler",
+        "Disallow: /stats",
+        "Sitemap: " + settings.PUBLIC_BASE_URL + "/sitemap.xml",
+        "",
+    ]
+    return HttpResponse("\n".join(lignes), content_type="text/plain; charset=utf-8")
+
+
+@require_GET
+def sitemap(request: HttpRequest) -> HttpResponse:
+    base = settings.PUBLIC_BASE_URL
+    urls = [
+        "/", "/apropos", "/associations", "/cra", "/contact", "/mentions",
+        "/remerciements", "/donnees-praticiens", "/ressources/livres", "/ressources/videos",
+    ]
+    praticiens = list(_publies())
+    depts = set()
+    villes: dict[str, int] = {}
+    for p in praticiens:
+        urls.append(f"/praticien/{p.id}")
+        if p.departement:
+            depts.add(p.departement)
+        if p.departement2:
+            depts.add(p.departement2)
+        for v in (p.ville, p.ville2):
+            if v:
+                s = slug_ville(v)
+                if s:
+                    villes[s] = villes.get(s, 0) + 1
+    for d in sorted(depts):
+        urls.append(f"/departement/{d}")
+    for s, n in villes.items():
+        if n >= SEUIL_VILLE_HUB:
+            urls.append(f"/ville/{s}")
+    for a in Association.objects.filter(statut=Association.Statut.PUBLIE):
+        if not a.noindex():
+            urls.append(f"/association/{a.id}")
+    body = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for u in urls:
+        body.append(f"  <url><loc>{base}{u}</loc></url>")
+    body.append("</urlset>")
+    return HttpResponse("\n".join(body), content_type="application/xml; charset=utf-8")
+
+
+def redirect_ressources(request):
+    return redirect("/ressources/livres", permanent=True)
+
+
+def redirect_couts(request):
+    return redirect("/remerciements", permanent=True)
+
+
+def redirect_recherche(request, reste=""):
+    return redirect("/", permanent=True)
+
+
+def redirect_stats(request):
+    return redirect(f"/{settings.ADMIN_PATH}/", permanent=True)
+
+
+def handler404(request, exception):
+    return render(request, "annuaire/404.html", {"title": "Page introuvable — Annuaire TSA", "noindex": True}, status=404)
