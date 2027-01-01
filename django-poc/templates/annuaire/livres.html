@@ -1,25 +1,83 @@
 {% extends "base.html" %}
-{% load liens %}
+{% load liens affichage %}
 {% block content %}
-<section class="hero"><div class="wrap">
-  <h1>Livres</h1>
-  <p><a href="/ressources/livres">Livres</a> · <a href="/ressources/videos">Vidéos</a> · <a href="/ressources/livres/suggerer">Suggérer un livre</a></p>
-  <form class="card" method="get">
-    <label for="q">Recherche</label>
-    <input id="q" type="search" name="q" value="{{ q }}">
-    <p><button type="submit">Rechercher</button></p>
-  </form>
-</div></section>
-<section class="wrap">
-  {% for livre in livres %}
-    <article class="card">
-      <h2>{{ livre.titre }}</h2>
-      <p>{{ livre.auteur }}{% if livre.annee %} · {{ livre.annee }}{% endif %}{% if livre.categorie %} · {{ livre.categorie }}{% endif %}</p>
-      {% if livre.description %}<p>{{ livre.description }}</p>{% endif %}
-      {% if livre.lien|lien_http %}<p><a href="{{ livre.lien|lien_http }}" rel="noopener noreferrer">Lien</a></p>{% endif %}
-    </article>
-  {% empty %}
-    <div class="card"><p>Aucun livre ne correspond.</p></div>
-  {% endfor %}
+<section class="hero hero-page">
+  <div class="hero-inner">
+    <p class="pill">📚 Bibliothèque collaborative · Gratuit</p>
+    <h1>Trouvez le bon<br><span class="text-degrade-hero">livre sur le TSA</span></h1>
+    <p class="lead">Sélection collaborative et gratuite de livres sur le trouble du spectre autistique — grands classiques, dernières parutions et suggestions de la communauté.</p>
+    <p><a class="btn btn-dark" href="/ressources/livres/suggerer">+ Suggérer un livre</a></p>
+    <nav class="onglets" aria-label="Ressources">
+      <a href="/ressources/livres" aria-current="page">Livres</a>
+      <a href="/ressources/videos">Vidéos</a>
+    </nav>
+  </div>
 </section>
+<section class="section">
+  <div class="wrap">
+    <form class="panel" method="get">
+      <label for="q">Recherche</label>
+      <input id="q" type="search" name="q" value="{{ q }}" placeholder="Titre, auteur ou mot-clé…" aria-label="Rechercher un livre par titre, auteur ou mot-clé">
+      {% if categorie %}<input type="hidden" name="categorie" value="{{ categorie }}">{% endif %}
+      <p><button type="submit">Rechercher</button></p>
+      <div class="pastilles">
+        <a class="pastille {% if not categorie %}active{% endif %}" href="?q={{ q }}">Tous</a>
+        {% for cat in categories %}
+          <a class="pastille {% if categorie == cat %}active{% endif %}" href="?q={{ q }}&categorie={{ cat }}">{{ cat }}</a>
+        {% endfor %}
+      </div>
+    </form>
+  </div>
+</section>
+<section class="comment">
+  <div class="wrap">
+    <span class="kicker">⭐ Sélection éditoriale</span>
+    <h2>Grands classiques</h2>
+    <p class="lead">Les incontournables recommandés par la communauté</p>
+    <div class="grille-livres">
+      {% for livre in livres %}
+        {% if livre.lien|lien_http %}
+          <a class="carte-livre" href="{{ livre.lien|lien_http }}" rel="noopener noreferrer">
+        {% else %}
+          <article class="carte-livre">
+        {% endif %}
+            <div class="livre-tete">
+              <div class="avatar-livre" aria-hidden="true">{{ livre.titre|premiere_lettre }}</div>
+              <div>
+                <h3>{{ livre.titre }}</h3>
+                <p class="muted">{{ livre.auteur }}{% if livre.annee %} · {{ livre.annee }}{% endif %}</p>
+                {% if livre.description %}<p class="ligne-clamp">{{ livre.description }}</p>{% endif %}
+                {% if livre.categorie %}<span class="badge">{{ livre.categorie }}</span>{% endif %}
+                {% if livre.lien|lien_http %}<p>Voir la fiche →</p>{% endif %}
+              </div>
+            </div>
+        {% if livre.lien|lien_http %}</a>{% else %}</article>{% endif %}
+      {% empty %}
+        <p class="muted">Aucun classique pour ce filtre.</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% if nouveautes %}
+<section class="section">
+  <div class="wrap">
+    <span class="kicker">🆕 Dernières parutions</span>
+    <h2>Dernières parutions</h2>
+    <div class="grille-livres">
+      {% for livre in nouveautes %}
+        <article class="carte-livre">
+          <div class="livre-tete">
+            <div class="avatar-livre" aria-hidden="true">{{ livre.titre|premiere_lettre }}</div>
+            <div>
+              <h3>{{ livre.titre }}</h3>
+              <p class="muted">{{ livre.auteur }}{% if livre.annee %} · {{ livre.annee }}{% endif %}</p>
+              {% if livre.lien|lien_http %}<p><a href="{{ livre.lien|lien_http }}" rel="noopener noreferrer">Voir la fiche →</a></p>{% endif %}
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
 {% endblock %}

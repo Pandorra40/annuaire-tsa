@@ -1,20 +1,63 @@
 {% extends "base.html" %}
-{% load liens %}
+{% load liens affichage %}
 {% block content %}
-<article class="wrap page">
-  <p><a href="/associations">← Associations</a></p>
-  <h1>{{ association.nom }}</h1>
-  <div class="card">
-    <p>{{ association.ville }} ({{ association.departement }})</p>
-    {% if association.type_association %}<p>{{ association.type_association }}</p>{% endif %}
-    {% if association.adresse %}<p>{{ association.adresse }}</p>{% endif %}
-    {% if association.telephone %}<p>Téléphone : <a href="tel:{{ association.telephone }}">{{ association.telephone }}</a></p>{% endif %}
-    {% if association.email %}<p>E-mail : <a href="mailto:{{ association.email }}">{{ association.email }}</a></p>{% endif %}
-    {% if association.site_web|lien_http %}<p>Site : <a href="{{ association.site_web|lien_http }}" rel="noopener noreferrer">{{ association.site_web }}</a></p>{% endif %}
-    {% if association.services %}<p>Services : {{ association.services }}</p>{% endif %}
-    {% if association.age_public %}<p>Public : {{ association.age_public }}</p>{% endif %}
-    {% if association.description %}<p class="note">{{ association.description }}</p>{% endif %}
+<section class="hero fiche-hero hero-asso">
+  <div class="hero-inner">
+    <p><a href="/associations">← Retour aux associations</a></p>
+    <div class="fiche-head">
+      <div class="avatar-asso" aria-hidden="true">{{ association.nom|initiales_structure }}</div>
+      <div>
+        <h1>{{ association.nom }}</h1>
+        <p class="lead">{% if association.ville %}{{ association.ville }} · {% endif %}{{ association.type_association }} <span class="badge-dept">{{ association.departement }}</span></p>
+        {% if association.services %}
+          <div class="badges">
+            {% for service in association.services|services_liste %}<span class="badge badge-service">{{ service }}</span>{% endfor %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
   </div>
-  <p><a href="/signaler?type=association&id={{ association.id }}">Signaler une erreur ou demander un retrait</a></p>
-</article>
+</section>
+<section class="section">
+  <div class="wrap fiche-asso">
+    <div>
+      {% if noindex %}
+        <div class="alerte-fine">
+          <p><strong>Fiche encore incomplète</strong></p>
+          <p>Peu d’informations sont renseignées pour le moment. Les contacts restent utiles ; vous pouvez aussi explorer d’autres associations du même département ou les CRA.</p>
+          <p>
+            {% if association.departement %}<a class="btn btn-ghost" href="/associations?dept={{ association.departement }}">Autres associations du {{ association.departement }}</a>{% endif %}
+            <a class="btn btn-ghost" href="/cra">Voir les CRA</a>
+          </p>
+        </div>
+      {% endif %}
+      {% if association.description %}
+        <div class="card">
+          <h2 class="titre-bloc"><span class="ico" aria-hidden="true">📄</span> Présentation</h2>
+          <p class="note">{{ association.description }}</p>
+        </div>
+      {% endif %}
+      {% if association.age_public %}
+        <div class="card">
+          <h2 class="titre-bloc"><span class="ico" aria-hidden="true">👥</span> Public concerné</h2>
+          <p>{{ association.age_public }}</p>
+        </div>
+      {% endif %}
+    </div>
+    <div>
+      <div class="card">
+        <h2 class="titre-bloc"><span class="ico" aria-hidden="true">📞</span> Contact</h2>
+        {% if association.email %}<p><a href="mailto:{{ association.email }}">{{ association.email }}</a></p>{% endif %}
+        {% if association.telephone %}<p><a href="{{ association.telephone|telephone_href }}">{{ association.telephone|telephone_affiche }}</a></p>{% endif %}
+        {% if association.site_web|lien_http %}<p><a href="{{ association.site_web|lien_http }}" rel="noopener noreferrer">{{ association.site_web }}</a></p>{% endif %}
+        {% if association.adresse and not association.adresse|ressemble_telephone %}
+          <p>{{ association.adresse }}{% if association.ville %}, {{ association.ville }}{% endif %} ({{ association.departement }})</p>
+        {% elif association.ville %}
+          <p>{{ association.ville }} ({{ association.departement }})</p>
+        {% endif %}
+      </div>
+      <p><a href="/signaler?type=association&id={{ association.id }}">Signaler une erreur ou demander un retrait</a></p>
+    </div>
+  </div>
+</section>
 {% endblock %}

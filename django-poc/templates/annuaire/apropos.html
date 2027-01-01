@@ -1,11 +1,70 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="wrap page">
-  <h1>À propos</h1>
-  <div class="card">
-    <p>L'Annuaire TSA est une ressource collaborative et gratuite pour les familles concernées par les troubles du spectre autistique. Il recense des praticiens spécialisés, des associations, des Centres Ressources Autisme, des livres et des vidéos.</p>
-    <p>Les fiches sont relues avant publication. L'identifiant RPPS ou ADELI est vérifié pour les personnes physiques. Les informations restent indicatives et ne remplacent pas un avis médical. Pour un diagnostic, le CRA de votre région reste le point d'entrée.</p>
-    <p>Sources principales : Autisme et TND Info Service, Tamis-Autisme, contributions des familles, données institutionnelles GNCRA.</p>
+<section class="hero hero-page">
+  <div class="hero-inner">
+    <h1>À propos</h1>
+    <p class="lead texte-normal">Tout ce que vous devez savoir sur le projet Annuaire TSA.</p>
+    <p class="lead texte-falc">Cette page explique ce qu’est l’Annuaire TSA.</p>
+    <p><a class="btn btn-dark" href="/">Chercher un praticien →</a></p>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap">
+    <div class="card">
+      <div class="texte-normal">
+        <h2>Un projet né d'un besoin réel</h2>
+        <p>Trouver un professionnel de santé spécialisé dans les troubles du spectre autistique (TSA) en France reste un parcours du combattant pour de nombreuses familles. L'Annuaire TSA est né de ce constat : centraliser, vérifier et rendre accessibles les informations sur les praticiens spécialisés TSA, gratuitement, sans publicité, et avec l'aide de la communauté. C'est un projet <strong>fait pour les familles</strong>, nourri par leurs signalements et leurs suggestions.</p>
+        <p>Au-delà de l'annuaire de praticiens, le site propose également un annuaire d'associations TSA en France, parce qu'une fois le diagnostic posé, les familles ont besoin de soutien, d'entraide et d'accompagnement. Une sélection de livres sur le TSA complète ces ressources.</p>
+      </div>
+      <div class="texte-falc">
+        <h2>Pourquoi ce site existe</h2>
+        <p>Trouver un professionnel qui connaît l’autisme est difficile en France.</p>
+        <p>Ce site aide les familles à trouver ces professionnels.</p>
+        <p>Le site est gratuit.</p>
+        <p>Il n’y a pas de publicité.</p>
+        <p>Les familles peuvent aussi proposer des noms ou signaler une erreur.</p>
+        <p>Sur le site, vous trouvez aussi une liste d’associations et une sélection de livres.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="texte-normal">
+        <h2>Qui tient ce projet</h2>
+        <p>Une seule personne, bénévolement, sur son temps libre. Pas d'association, pas de financement, pas de publicité, rien à vendre. Les fiches sont relues à la main, les corrections faites à la main, les courriels écrits un par un.</p>
+        <p>Le code source est publié sous licence libre <strong>AGPL-3.0</strong> et consultable sur GitHub : chacun peut le lire, le vérifier, le réutiliser ou le corriger.</p>
+      </div>
+      <div class="texte-falc">
+        <h2>Qui s’occupe du site</h2>
+        <p>Une seule personne s’occupe du site. Elle le fait gratuitement, sur son temps libre. Ce n’est pas une association. Personne ne gagne d’argent avec ce site. Chaque fiche est relue à la main avant d’être publiée. Le code du site est public sur Internet (GitHub).</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="texte-normal">
+        <h2>Écrire sans téléphoner</h2>
+        <p>Beaucoup de personnes autistes ne peuvent pas passer d'appel téléphonique. Un annuaire qui n'offre qu'un numéro reste donc inaccessible à une partie du public auquel il s'adresse.</p>
+        <p>Un formulaire de contact peut être activé sur la fiche d'un praticien. Vous écrivez depuis le site, il reçoit votre message par courriel et vous répond directement. Son adresse n'est jamais affichée. <a href="/donnees-praticiens">En savoir plus →</a></p>
+      </div>
+      <div class="texte-falc">
+        <h2>Écrire sans téléphoner</h2>
+        <p>Beaucoup de personnes autistes ne peuvent pas téléphoner.</p>
+        <p>Sur certaines fiches, vous pouvez écrire un message. Le professionnel reçoit votre message par e-mail. Son adresse e-mail n’est jamais montrée sur le site.</p>
+        <p><a href="/donnees-praticiens">En savoir plus →</a></p>
+      </div>
+    </div>
+    <div class="card faq">
+      <h2>Questions fréquentes</h2>
+      <div class="texte-normal">
+        <details><summary>Comment trouver un psychologue spécialisé autisme en France ?</summary><p>Utilisez la recherche par ville, département ou métier. Filtrez par public ou téléconsultation. Vérifiez ensuite le praticien (RPPS, cabinet) et, pour un diagnostic, renseignez-vous aussi auprès du CRA de votre région.</p></details>
+        <details><summary>Qu'est-ce que l'Annuaire TSA ?</summary><p>Une ressource gratuite pour les familles : praticiens, associations, livres et vidéos. Chaque fiche praticien est vérifiée avant publication.</p></details>
+        <details><summary>Comment les fiches sont-elles vérifiées ?</summary><p>Toute suggestion est examinée manuellement. L'identifiant RPPS ou ADELI est vérifié. Ensuite, la communauté peut confirmer une fiche ou signaler une erreur.</p></details>
+        <details><summary>Le projet est-il vraiment gratuit et sans publicité ?</summary><p>Oui. Aucune publicité, aucune vente de données, aucun abonnement, aucune inscription requise.</p></details>
+      </div>
+      <div class="texte-falc">
+        <details><summary>Qu'est-ce que l'Annuaire TSA ?</summary><p>C'est un site gratuit pour les familles. Vous y trouvez des professionnels qui connaissent l'autisme, des associations, et des livres.</p></details>
+        <details><summary>Comment on vérifie les fiches ?</summary><p>Une personne lit chaque proposition et vérifie le numéro officiel (RPPS).</p></details>
+        <details><summary>Est-ce vraiment gratuit ?</summary><p>Oui. Pas de publicité. Pas besoin de créer un compte.</p></details>
+      </div>
+    </div>
+    <p class="texte-falc muted">Cette version est plus simple à lire. Vous pouvez revenir au texte habituel avec le bouton « Facile à lire » en haut du site.</p>
   </div>
 </section>
 {% endblock %}

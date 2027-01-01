@@ -1,7 +1,23 @@
-{% extends "base.html" %}
-{% block content %}
-<section class="wrap page">
-  <h1>Maintenance</h1>
-  <div class="card"><p>{{ message }}</p></div>
-</section>
-{% endblock %}
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{{ title }}</title>
+  <link rel="icon" href="{% static 'annuaire/favicon.ico' %}">
+  <link rel="stylesheet" href="{% static 'annuaire/site.css' %}">
+</head>
+<body class="maintenance-page">
+  <main class="maintenance-corps">
+    <div>
+      <img src="{% static 'annuaire/logo-tsa.svg' %}" alt="Annuaire TSA">
+      <p class="kicker">Maintenance</p>
+      <h1>Site temporairement indisponible</h1>
+      <p>{{ message }}</p>
+      <p class="muted">Les familles et praticiens pourront à nouveau consulter l’annuaire dès la fin de l’intervention.</p>
+    </div>
+  </main>
+</body>
+</html>

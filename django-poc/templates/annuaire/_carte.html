@@ -1,0 +1,33 @@
+{% load affichage %}
+<article class="carte">
+  <a class="carte-lien" href="/praticien/{{ p.id }}">
+    <div class="carte-dept {{ p.type|classe_metier }}" aria-label="{% if masquer_dept %}{{ p.type }}{% else %}Département {{ p.departement }}{% endif %}">
+      {% if masquer_dept %}
+        <strong>{{ p.type|abrege_metier }}</strong>
+      {% else %}
+        <strong>{{ p.departement }}</strong>
+        <span>dept</span>
+      {% endif %}
+    </div>
+    <div class="carte-corps">
+      <h2>{{ p.nom }} {% if p.created_at|est_nouveau %}<span class="badge badge-new">● Nouveau</span>{% endif %}</h2>
+      <p class="carte-meta"><span class="texte-{{ p.type|classe_metier }}">{{ p.type }}</span> · {{ p.ville }} ({{ p.departement }}){% if p.ville2 %} et {{ p.ville2 }}{% if p.departement2 %} ({{ p.departement2 }}){% endif %}{% endif %}</p>
+      <div class="badges">
+        {% for age in p.ages_liste %}<span class="badge">{{ age }}</span>{% empty %}<span class="badge">Public non précisé</span>{% endfor %}
+        {% if p.fait_bilans == 1 %}<span class="badge badge-ok">Réalise des bilans</span>{% endif %}
+        {% if p.teleconsultation %}<span class="badge badge-ok">Téléconsultation</span>{% endif %}
+        {% if p.delai %}<span class="badge {% if p.delai|delai_court %}badge-ok{% else %}badge-warn{% endif %}">Délai : {{ p.delai }}</span>{% endif %}
+      </div>
+      <div class="carte-pied">
+        <span>{% if not p.telephone %}Téléphone non renseigné{% endif %}</span>
+        <span>{% if p.confirmations %}✓ {{ p.confirmations }} confirmation{{ p.confirmations|pluralize }} · {% endif %}Voir la fiche →</span>
+      </div>
+    </div>
+  </a>
+  {% if p.telephone %}
+    <a class="carte-tel" href="{{ p.telephone|telephone_href }}" aria-label="Appeler {{ p.nom }} au {{ p.telephone|telephone_affiche }}">
+      <span>Appeler</span>
+      <span>{{ p.telephone|telephone_affiche }}</span>
+    </a>
+  {% endif %}
+</article>

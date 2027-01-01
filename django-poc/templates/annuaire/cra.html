@@ -1,52 +1,118 @@
 {% extends "base.html" %}
-{% load liens %}
+{% load liens affichage %}
 {% block content %}
-<section class="hero"><div class="wrap">
-  <h1>Centres Ressources Autisme</h1>
-  <p class="lead">Trouvez le CRA de votre région. Parcours de diagnostic : médecin de premier niveau, équipe de deuxième niveau, puis situations complexes orientées vers le CRA.</p>
-  <form class="card filters" method="get">
-    <div>
-      <label for="q">Recherche</label>
-      <input id="q" type="search" name="q" value="{{ q }}">
+<section class="hero hero-page hero-cra">
+  <div class="hero-inner">
+    <p class="pill"><span class="dot" aria-hidden="true"></span> {{ total_centres }} centres ressources référencés</p>
+    <h1>Centres Ressources<br><span class="text-degrade-hero">Autisme en France</span></h1>
+    <p class="lead">Les CRA accompagnent les personnes concernées, leurs proches et les professionnels. Comprenez le parcours de diagnostic et trouvez le centre de votre région.</p>
+    <p><a class="btn btn-dark" href="#centres">Trouver un centre →</a></p>
+  </div>
+</section>
+<section class="comment">
+  <div class="wrap">
+    <h2>Le parcours de diagnostic</h2>
+    <p class="lead">Depuis la Stratégie nationale pour l'autisme, le repérage et le diagnostic s'organisent en trois niveaux, selon la complexité de la situation.</p>
+    <div class="niveaux">
+      <article class="card niveau niveau-1">
+        <p><span class="puce-niveau">1</span> 👀</p>
+        <h3>Premières lignes</h3>
+        <p class="muted">Le réseau d'alerte</p>
+        <p>Repérer les premiers signes qui interrogent et orienter vers une évaluation.</p>
+        <ul>
+          <li>Petite enfance : crèches, assistantes maternelles, ATSEM</li>
+          <li>Éducation nationale : enseignants, psychologues et médecins scolaires</li>
+          <li>Médecine de ville : généralistes, pédiatres, orthophonistes, psychomotriciens</li>
+        </ul>
+      </article>
+      <article class="card niveau niveau-2">
+        <p><span class="puce-niveau">2</span> 🔍</p>
+        <h3>Deuxièmes lignes</h3>
+        <p class="muted">Le diagnostic</p>
+        <p>Poser le diagnostic dans les situations dites simples, en équipe pluridisciplinaire.</p>
+        <ul>
+          <li>Services hospitaliers de pédiatrie et pédopsychiatrie</li>
+          <li>Équipes des CMP, CMPP, CAMSP et SAMSAH</li>
+          <li>Professionnels libéraux coordonnés par un médecin</li>
+        </ul>
+      </article>
+      <article class="card niveau niveau-3">
+        <p><span class="puce-niveau">3</span> 🧩</p>
+        <h3>Troisièmes lignes</h3>
+        <p class="muted">Les situations complexes</p>
+        <p>Apporter un avis spécialisé quand le diagnostic est difficile ou fait débat.</p>
+        <ul>
+          <li>Centres Ressources Autisme (CRA)</li>
+          <li>Unités d'Évaluation Diagnostique (UEDE, UEDA)</li>
+          <li>Centres hospitaliers spécialisés</li>
+        </ul>
+      </article>
     </div>
-    <div>
+    <div class="deux">
+      <div class="card"><h3>🏥 Les EDAP</h3><p>Les <strong>Équipes Diagnostic Autisme de Proximité</strong> assurent les évaluations diagnostiques des enfants et adolescents présentant des écarts de développement évoquant un TSA. Elles sont réparties sur le territoire, au plus près des familles.</p></div>
+      <div class="card"><h3>🧭 Les PCO</h3><p>Les <strong>Plateformes de Coordination et d'Orientation</strong> s'adressent aux enfants repérés mais qui ne bénéficient pas encore d'un accompagnement, ou dont les droits MDPH ne sont pas ouverts. Elles coordonnent les premiers soutiens.</p></div>
+    </div>
+    <details class="card">
+      <summary>Petit glossaire des sigles du parcours</summary>
+      <p><strong>CMP / CMPP</strong> — Centre médico-psychologique / médico-psycho-pédagogique (suivi pluridisciplinaire de proximité).</p>
+      <p><strong>CAMSP</strong> — Centre d’action médico-sociale précoce (enfants de 0 à 6 ans).</p>
+      <p><strong>SAMSAH</strong> — Service d’accompagnement médico-social pour adultes handicapés.</p>
+      <p><strong>UEDE / UEDA</strong> — Unités d’évaluation diagnostique (enfants / adultes) pour les situations complexes.</p>
+      <p><strong>MDPH</strong> — Maison départementale des personnes handicapées (droits et prestations).</p>
+    </details>
+  </div>
+</section>
+<section class="section" id="centres">
+  <div class="wrap">
+    <h2>Trouver un centre</h2>
+    <form class="panel" method="get">
+      <label for="q">Recherche</label>
+      <input id="q" type="search" name="q" value="{{ q }}" placeholder="Région, ville, département…" aria-label="Rechercher un centre par région, ville ou département">
       <label for="cat">Type</label>
       <select id="cat" name="cat">
-        <option value="CRA" {% if cat == "CRA" %}selected{% endif %}>CRA</option>
+        <option value="CRA" {% if cat == "CRA" %}selected{% endif %}>Centres Ressources Autisme</option>
         <option value="IntimAgir" {% if cat == "IntimAgir" %}selected{% endif %}>IntimAgir</option>
         <option value="Autre" {% if cat == "Autre" %}selected{% endif %}>Spécialisés</option>
         <option value="National" {% if cat == "National" %}selected{% endif %}>National</option>
-        <option value="tous" {% if cat == "tous" %}selected{% endif %}>Tous</option>
+        <option value="tous" {% if cat == "tous" %}selected{% endif %}>Tous les centres</option>
       </select>
-    </div>
-    <div>
-      <label for="region">Région</label>
-      <select id="region" name="region">
-        <option value="">Toutes</option>
-        {% for r in regions %}<option value="{{ r }}" {% if region == r %}selected{% endif %}>{{ r }}</option>{% endfor %}
-      </select>
-    </div>
-    <div><button type="submit">Filtrer</button></div>
-  </form>
-</div></section>
-<section class="wrap">
-  {% if cat == "IntimAgir" %}<p class="lead">{{ description_intimagir }}</p>{% endif %}
-  {% for region, centres in groupes.items %}
-    <h2>{{ region }}</h2>
-    {% for c in centres %}
-      <article class="card">
-        <h3>{{ c.nom }}</h3>
-        <p class="muted">{{ c.categorie }} · {{ c.departements|join:", " }}</p>
-        {% if c.adresse %}<p>{{ c.adresse }}{% if c.codePostal %} — {{ c.codePostal }}{% endif %} {{ c.ville }}</p>{% endif %}
-        {% if c.telephone %}<p>Tél. {{ c.telephone }}</p>{% endif %}
-        {% if c.email %}<p>{{ c.email }}</p>{% endif %}
-        {% if c.siteWeb|lien_http %}<p><a href="{{ c.siteWeb|lien_http }}" rel="noopener noreferrer">{{ c.siteWeb }}</a></p>{% endif %}
-        {% if c.specialisation %}<p>{{ c.specialisation }}</p>{% endif %}
-        {% if c.horaires %}<p class="muted">{{ c.horaires }}</p>{% endif %}
-      </article>
-    {% endfor %}
-  {% empty %}
-    <div class="card"><p>Aucun centre ne correspond.</p></div>
-  {% endfor %}
+      {% if region %}<input type="hidden" name="region" value="{{ region }}">{% endif %}
+      <p><button type="submit">Rechercher</button></p>
+      {% if cat == "IntimAgir" %}<p class="lead">{{ description_intimagir }}</p>{% endif %}
+      <p class="filtre-label">Votre région</p>
+      <div class="regions">
+        {% for r in regions %}
+          <a href="?q={{ q }}&cat={{ cat }}&region={% if region != r %}{{ r }}{% endif %}" {% if region == r %}aria-current="true"{% endif %}>{{ r }}</a>
+        {% endfor %}
+      </div>
+    </form>
+    {% if liste_prete %}
+      <p class="muted" role="status">{{ total_filtres }} centre{{ total_filtres|pluralize }} trouvé{{ total_filtres|pluralize }}{% if region %} en {{ region }}{% endif %}</p>
+    {% endif %}
+    {% if not liste_prete %}
+      <div class="vide">
+        <p><strong>Choisissez votre région</strong></p>
+        <p>Ou tapez une ville / un département dans la recherche — on évite d’afficher les {{ total_centres }} centres d’un coup.</p>
+      </div>
+    {% else %}
+      {% for region_nom, centres in groupes.items %}
+        <h3 class="filtre-label">{{ region_nom }}</h3>
+        {% for c in centres %}
+          <article class="carte-centre">
+            <h3>{{ c.nom }}</h3>
+            <p class="muted">{{ c.categorie }} · {{ c.departements|join:", " }}</p>
+            {% if c.adresse %}<p>{{ c.adresse }}{% if c.codePostal %} — {{ c.codePostal }}{% endif %} {{ c.ville }}</p>{% endif %}
+            {% if c.telephone %}<p><a href="{{ c.telephone|telephone_href }}">{{ c.telephone|telephone_affiche }}</a></p>{% endif %}
+            {% if c.email %}<p>{{ c.email }}</p>{% endif %}
+            {% if c.siteWeb|lien_http %}<p><a href="{{ c.siteWeb|lien_http }}" rel="noopener noreferrer">{{ c.siteWeb }}</a></p>{% endif %}
+            {% if c.specialisation %}<p>{{ c.specialisation }}</p>{% endif %}
+            {% if c.horaires %}<p class="muted">{{ c.horaires }}</p>{% endif %}
+          </article>
+        {% endfor %}
+      {% empty %}
+        <div class="vide"><p>Aucun centre pour ces critères.</p><p><a href="/cra">Effacer les filtres</a></p></div>
+      {% endfor %}
+    {% endif %}
+  </div>
 </section>
 {% endblock %}

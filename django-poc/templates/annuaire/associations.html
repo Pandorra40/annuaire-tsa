@@ -1,23 +1,83 @@
 {% extends "base.html" %}
+{% load affichage liens %}
 {% block content %}
-<section class="hero"><div class="wrap">
-  <h1>Associations TSA</h1>
-  <p class="lead">Associations de familles, de personnes concernées et de professionnels.</p>
-  <form class="card" method="get">
-    <label for="q">Recherche</label>
-    <input id="q" type="search" name="q" value="{{ q }}" placeholder="Nom, ville, département, service">
-    <p><button type="submit">Rechercher</button> · <a href="/associations/suggerer">Suggérer une association</a></p>
-  </form>
-</div></section>
-<section class="wrap">
-  <p class="muted">{{ associations|length }} association{{ associations|length|pluralize }}</p>
-  {% for a in associations %}
-    <article class="card">
-      <h2><a href="/association/{{ a.id }}">{{ a.nom }}</a></h2>
-      <p>{{ a.ville }} ({{ a.departement }}){% if a.type_association %} · {{ a.type_association }}{% endif %}</p>
-    </article>
-  {% empty %}
-    <div class="card"><p>Aucune association ne correspond.</p></div>
-  {% endfor %}
+<section class="hero hero-page hero-asso">
+  <div class="hero-inner">
+    <p class="pill"><span class="dot" aria-hidden="true"></span> {{ total_publie }} association{{ total_publie|pluralize }} référencée{{ total_publie|pluralize }}</p>
+    <h1>Associations<br><span class="text-degrade-hero">TSA en France</span></h1>
+    <p class="lead">Associations de familles, de personnes concernées et de professionnels spécialisés dans les troubles du spectre autistique.</p>
+    <p><a class="btn btn-ghost" href="/associations/suggerer">+ Suggérer une association</a></p>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap">
+    <form class="panel" method="get">
+      <label for="q">Rechercher une association</label>
+      <input id="q" type="search" name="q" value="{{ q }}" placeholder="Nom, ville, département, service…" aria-label="Rechercher une association par nom, ville, département ou service">
+      <label for="dept">Département</label>
+      <select id="dept" name="dept">
+        <option value="">Tous les départements</option>
+        {% for d in departements %}
+          <option value="{{ d.num }}" {% if dept == d.num %}selected{% endif %}>{{ d.nom }} ({{ d.num }}) — {{ d.n }}</option>
+        {% endfor %}
+      </select>
+      {% if services %}<input type="hidden" name="services" value="{{ services|join:',' }}">{% endif %}
+      <p><button type="submit">Rechercher</button></p>
+      <button type="button" class="filtres-toggle" data-filtres aria-expanded="false" aria-controls="services-corps">
+        <span>Filtres par service{% if services %} ({{ services|length }}){% endif %}</span>
+        <span aria-hidden="true">▾</span>
+      </button>
+      <div id="services-corps" class="filtres-corps pastilles">
+        {% for s in services_filtres %}
+          {% if s in services %}
+            <a class="pastille active" href="?q={{ q }}&dept={{ dept }}&services={% for x in services %}{% if x != s %}{{ x }}{% if not forloop.last %},{% endif %}{% endif %}{% endfor %}" aria-pressed="true">{{ s }} <span>{{ comptes_services|get_item:s }}</span></a>
+          {% else %}
+            <a class="pastille {% if comptes_services|get_item:s == 0 %}disabled{% endif %}" href="?q={{ q }}&dept={{ dept }}&services={% for x in services %}{{ x }},{% endfor %}{{ s }}" aria-pressed="false">{{ s }} <span>{{ comptes_services|get_item:s }}</span></a>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </form>
+    <p class="muted" role="status">{{ total }} association{{ total|pluralize }} trouvée{{ total|pluralize }}{% if page.paginator.num_pages > 1 %} — page {{ page.number }} / {{ page.paginator.num_pages }}{% endif %}</p>
+    {% for a in associations %}
+      <article class="carte-asso">
+        <a class="carte-asso-lien" href="/association/{{ a.id }}">
+          <div class="asso-tete">
+            <div class="avatar-asso" aria-hidden="true">{{ a.nom|initiales_structure }}</div>
+            <div>
+              <h2>{{ a.nom }} <span class="badge-dept">{{ a.departement }}</span></h2>
+              <p class="muted">{% if a.ville %}{{ a.ville }} · {% endif %}{{ a.type_association }}</p>
+              {% if a.services %}
+                <div class="badges">
+                  {% for service in a.services|services_liste|slice:":4" %}<span class="badge badge-service">{{ service }}</span>{% endfor %}
+                </div>
+              {% endif %}
+              {% if a.age_public %}<p class="muted"><strong>Public :</strong> {{ a.age_public }}</p>{% endif %}
+              {% if a.description %}<p class="ligne-clamp">{{ a.description }}</p>{% endif %}
+              <p>Voir la fiche →</p>
+            </div>
+          </div>
+        </a>
+        {% if a.telephone or a.email or a.site_web %}
+          <div class="contacts-hors">
+            {% if a.email %}<a href="mailto:{{ a.email }}">✉️ {{ a.email }}</a>{% endif %}
+            {% if a.telephone %}<a href="{{ a.telephone|telephone_href }}">📞 {{ a.telephone|telephone_affiche }}</a>{% endif %}
+            {% if a.site_web|lien_http %}<a href="{{ a.site_web|lien_http }}" rel="noopener noreferrer">Site web</a>{% endif %}
+          </div>
+        {% endif %}
+      </article>
+    {% empty %}
+      <div class="vide">
+        <p><strong>Aucune association pour ces critères.</strong></p>
+        <p><a class="btn btn-ghost" href="/associations">Effacer les filtres</a> <a class="btn btn-ghost" href="/cra">Voir les CRA</a> <a class="btn btn-dark" href="/associations/suggerer">Suggérer une association</a></p>
+      </div>
+    {% endfor %}
+    {% if page.has_other_pages %}
+      <nav class="pager" aria-label="Pagination">
+        {% if page.has_previous %}<a href="?q={{ q }}&dept={{ dept }}&services={{ services|join:',' }}&page={{ page.previous_page_number }}">← Précédent</a>{% endif %}
+        <span class="actuel" aria-current="page">{{ page.number }}</span>
+        {% if page.has_next %}<a href="?q={{ q }}&dept={{ dept }}&services={{ services|join:',' }}&page={{ page.next_page_number }}">Suivant →</a>{% endif %}
+      </nav>
+    {% endif %}
+  </div>
 </section>
 {% endblock %}

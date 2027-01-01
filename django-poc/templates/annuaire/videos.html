@@ -1,35 +1,70 @@
 {% extends "base.html" %}
-{% load liens %}
+{% load liens affichage %}
 {% block content %}
-<section class="hero"><div class="wrap">
-  <h1>Vidéos et chaînes</h1>
-  <p><a href="/ressources/livres">Livres</a> · <a href="/ressources/videos">Vidéos</a></p>
-  <p class="lead">Le lecteur YouTube ne se charge qu'après un clic. Une chaîne est un lien sortant.</p>
-  <form class="card" method="get">
-    <label for="q">Recherche</label>
-    <input id="q" type="search" name="q" value="{{ q }}">
-    <p><button type="submit">Rechercher</button></p>
-  </form>
-</div></section>
-<section class="wrap">
-  <h2>Chaînes</h2>
-  {% for v in chaines %}
-    <article class="card">
-      <h3>{% if v.url|lien_http %}<a href="{{ v.url|lien_http }}" rel="noopener noreferrer">{{ v.titre }}</a>{% else %}{{ v.titre }}{% endif %}</h3>
-      <p>{{ v.chaine }}</p>
-      <p>{{ v.pourquoi }}</p>
-    </article>
-  {% empty %}<p class="muted">Aucune chaîne.</p>{% endfor %}
-  <h2>Vidéos</h2>
-  {% for v in videos %}
-    <article class="card">
-      <h3>{{ v.titre }}</h3>
-      <p>{{ v.chaine }}{% if v.duree %} · {{ v.duree }}{% endif %}</p>
-      <p>{{ v.pourquoi }}</p>
-      {% if v.youtube_id %}
-        <p><a class="btn" href="https://www.youtube-nocookie.com/embed/{{ v.youtube_id }}" rel="noopener noreferrer">Voir la vidéo (YouTube, après clic)</a></p>
-      {% endif %}
-    </article>
-  {% empty %}<p class="muted">Aucune vidéo.</p>{% endfor %}
+<section class="hero hero-page">
+  <div class="hero-inner">
+    <p class="pill">🎬 Sélection éditoriale · Sans publicité</p>
+    <h1>Comprendre l'autisme<br><span class="text-degrade-hero">en vidéo</span></h1>
+    <p class="lead">Des chaînes et des vidéos choisies une par une. Tout le monde n'a pas le temps ou la disponibilité de lire trois cents pages — le livre et la vidéo se complètent, ils ne se remplacent pas.</p>
+    <nav class="onglets" aria-label="Ressources">
+      <a href="/ressources/livres">Livres</a>
+      <a href="/ressources/videos" aria-current="page">Vidéos</a>
+    </nav>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap">
+    <form class="panel" method="get">
+      <label for="q">Recherche</label>
+      <input id="q" type="search" name="q" value="{{ q }}" placeholder="Une vidéo, une chaîne, un sujet…" aria-label="Rechercher une vidéo, une chaîne ou un sujet">
+      <p><button type="submit">Rechercher</button></p>
+    </form>
+  </div>
+</section>
+<section class="comment">
+  <div class="wrap">
+    <span class="kicker">À suivre</span>
+    <h2>Chaînes</h2>
+    <p class="lead">Ici, pas de lecteur : ces chaînes valent pour l'ensemble de ce qu'elles publient, pas pour une vidéo en particulier. Le lien ouvre YouTube dans un nouvel onglet.</p>
+    <div class="grille-videos">
+      {% for v in chaines %}
+        <article class="carte-video">
+          <div class="asso-tete">
+            <div class="avatar-asso" aria-hidden="true">{{ v.chaine|initiales }}</div>
+            <div>
+              <h3>{{ v.titre }}</h3>
+              <p class="muted">{{ v.chaine }}</p>
+            </div>
+          </div>
+          <p><strong>Description :</strong> {{ v.pourquoi }}</p>
+          {% if v.url|lien_http %}<p><a class="btn btn-ghost" href="{{ v.url|lien_http }}" rel="noopener noreferrer">Voir la chaîne sur YouTube ↗</a></p>{% endif %}
+        </article>
+      {% empty %}<p class="muted">Aucune chaîne pour cette recherche.</p>{% endfor %}
+    </div>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap">
+    <span class="kicker">À regarder</span>
+    <h2>Vidéos</h2>
+    <p class="lead">Le lecteur ne se charge qu'à votre demande : tant que vous ne cliquez pas, rien n'est transmis à YouTube.</p>
+    <div class="grille-videos">
+      {% for v in videos %}
+        <article class="carte-video">
+          {% if v.youtube_id %}
+            <a class="video-facade" href="https://www.youtube-nocookie.com/embed/{{ v.youtube_id }}" data-video="{{ v.youtube_id }}" data-titre="{{ v.titre }}" rel="noopener noreferrer">Lire la vidéo{% if v.duree %} · {{ v.duree }}{% endif %}</a>
+          {% endif %}
+          <h3>{{ v.titre }}</h3>
+          <p class="muted">{{ v.chaine }}</p>
+          <p><strong>Description :</strong> {{ v.pourquoi }}</p>
+          <p class="muted">Le lecteur ne se charge qu'à votre demande.</p>
+        </article>
+      {% empty %}<p class="muted">Aucune vidéo pour cette recherche.</p>{% endfor %}
+    </div>
+    <div class="note-privacy">
+      <span aria-hidden="true">🔒</span>
+      <p><strong>Aucun traceur, aucune vidéo chargée à votre insu.</strong> Les vignettes sont dessinées par le site : tant que vous ne lancez pas une vidéo, aucune information n'est transmise à Google. Les chaînes, elles, sont de simples liens.</p>
+    </div>
+  </div>
 </section>
 {% endblock %}

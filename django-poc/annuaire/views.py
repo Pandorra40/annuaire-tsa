@@ -3,6 +3,8 @@ from __future__ import annotations
 import hashlib
 from datetime import timedelta
 
+from urllib.parse import urlencode
+
 from django.conf import settings
 from django.contrib import messages
 from django.core.paginator import Paginator
@@ -15,7 +17,10 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from .anti_spam import formulaire_trop_rapide, jeton_formulaire
 from .constantes import (
     AGES_OPTIONS,
+    CATEGORIES_LIVRE_FILTRE,
+    LIMITROPHES,
     PAGE_SIZE,
+    SERVICES_ASSOCIATIONS,
     SEUIL_VILLE_HUB,
     TYPES_PRATICIENS,
     nom_departement,
@@ -83,27 +88,128 @@ def _filtrer_praticiens(request: HttpRequest, qs):
     return [p for p in objets if garder(p)], q, type_p, age, tele, bilans
 
 
+def _lien(chemin: str, **params) -> str:
+    propre = {k: v for k, v in params.items() if v and v != "tous"}
+    return chemin + (("?" + urlencode(propre)) if propre else "")
+
+
+def _comptes(request: HttpRequest, qs, chemin: str):
+    q = (request.GET.get("q") or "").strip()
+    type_p = request.GET.get("type") or ""
+    age = request.GET.get("age") or ""
+    tele = request.GET.get("tele") or ""
+    bilans = request.GET.get("bilans") or ""
+    ids = ids_praticiens(q)
+    base = filtrer_queryset(qs, ids) if ids is not None else list(qs)
+
+    def passe(p, sauf=""):
+        if sauf != "type" and type_p and type_p != "tous" and p.type != type_p:
+            return False
+        if sauf != "age" and age and age != "tous" and age not in p.ages_liste():
+            return False
+        if sauf != "tele" and tele == "oui" and not p.teleconsultation:
+            return False
+        if sauf != "bilans" and bilans == "oui" and p.fait_bilans != 1:
+            return False
+        return True
+
+    communs = {"q": q, "type": type_p, "age": age, "tele": tele, "bilans": bilans}
+    return {
+        "total_type": sum(1 for p in base if passe(p, "type")),
+        "types": {t: sum(1 for p in base if passe(p, "type") and p.type == t) for t in TYPES_PRATICIENS},
+        "liens_type": {
+            t: _lien(chemin, **{**communs, "type": "tous" if type_p == t else t})
+            for t in TYPES_PRATICIENS
+        },
+        "total_age": sum(1 for p in base if passe(p, "age")),
+        "ages": {a: sum(1 for p in base if passe(p, "age") and a in p.ages_liste()) for a in AGES_OPTIONS},
+        "liens_age": {
+            a: _lien(chemin, **{**communs, "age": "tous" if age == a else a})
+            for a in AGES_OPTIONS
+        },
+        "bilans": sum(1 for p in base if passe(p, "bilans") and p.fait_bilans == 1),
+        "tele": sum(1 for p in base if passe(p, "tele") and p.teleconsultation),
+        "lien_tous_types": _lien(chemin, **{**communs, "type": "tous"}),
+        "lien_tous_ages": _lien(chemin, **{**communs, "age": "tous"}),
+        "lien_bilans": _lien(chemin, **{**communs, "bilans": "tous" if bilans == "oui" else "oui"}),
+        "lien_tele": _lien(chemin, **{**communs, "tele": "tous" if tele == "oui" else "oui"}),
+    }
+
+
+def _filtres_actifs(request: HttpRequest, chemin: str):
+    q = (request.GET.get("q") or "").strip()
+    type_p = request.GET.get("type") or ""
+    age = request.GET.get("age") or ""
+    tele = request.GET.get("tele") or ""
+    bilans = request.GET.get("bilans") or ""
+    communs = {"q": q, "type": type_p, "age": age, "tele": tele, "bilans": bilans}
+    actifs = []
+    if q:
+        actifs.append({"libelle": f"« {q} »", "lien": _lien(chemin, **{**communs, "q": ""})})
+    if type_p and type_p != "tous":
+        actifs.append({"libelle": type_p, "lien": _lien(chemin, **{**communs, "type": "tous"})})
+    if age and age != "tous":
+        actifs.append({"libelle": age, "lien": _lien(chemin, **{**communs, "age": "tous"})})
+    if tele == "oui":
+        actifs.append({"libelle": "Téléconsultation", "lien": _lien(chemin, **{**communs, "tele": "tous"})})
+    if bilans == "oui":
+        actifs.append({"libelle": "Réalise des bilans", "lien": _lien(chemin, **{**communs, "bilans": "tous"})})
+    return actifs
+
+
+def _contexte_liste(request, qs, chemin, placeholder=""):
+    resultats, q, type_p, age, tele, bilans = _filtrer_praticiens(request, qs)
+    comptes = _comptes(request, qs, chemin)
+    return resultats, {
+        "q": q,
+        "type": type_p,
+        "age": age,
+        "tele": tele,
+        "bilans": bilans,
+        "types": TYPES_PRATICIENS,
+        "ages": AGES_OPTIONS,
+        "comptes": comptes,
+        "lien_tous_types": comptes["lien_tous_types"],
+        "lien_tous_ages": comptes["lien_tous_ages"],
+        "lien_bilans": comptes["lien_bilans"],
+        "lien_tele": comptes["lien_tele"],
+        "action_filtre": chemin,
+        "filtres_actifs": _filtres_actifs(request, chemin),
+        "placeholder_recherche": placeholder,
+        "lien_page_prec": _lien(
+            chemin,
+            q=q,
+            type=type_p,
+            age=age,
+            tele=tele,
+            bilans=bilans,
+            page="",
+        ),
+    }
+
+
 def accueil(request: HttpRequest) -> HttpResponse:
     qs = _publies()
-    resultats, q, type_p, age, tele, bilans = _filtrer_praticiens(request, qs)
+    resultats, ctx = _contexte_liste(request, qs, "/")
     paginator = Paginator(resultats, PAGE_SIZE)
     page = paginator.get_page(request.GET.get("page") or 1)
-    return render(
-        request,
-        "annuaire/accueil.html",
+    communs = {
+        "q": ctx["q"],
+        "type": ctx["type"],
+        "age": ctx["age"],
+        "tele": ctx["tele"],
+        "bilans": ctx["bilans"],
+    }
+    ctx.update(
         {
             "page": page,
             "total": len(resultats),
-            "q": q,
-            "type": type_p,
-            "age": age,
-            "tele": tele,
-            "bilans": bilans,
-            "types": TYPES_PRATICIENS,
-            "ages": AGES_OPTIONS,
+            "lien_prec": _lien("/", **communs, page=str(page.previous_page_number()) if page.has_previous() else ""),
+            "lien_suiv": _lien("/", **communs, page=str(page.next_page_number()) if page.has_next() else ""),
             "title": "Annuaire TSA / Autisme — Trouvez un spécialiste par ville ou métier",
-        },
+        }
     )
+    return render(request, "annuaire/accueil.html", ctx)
 
 
 def fiche_praticien(request: HttpRequest, id: int) -> HttpResponse:
@@ -188,16 +294,21 @@ def contact_praticien(request: HttpRequest, id: int) -> HttpResponse:
 def departement(request: HttpRequest, num: str) -> HttpResponse:
     code = num.upper()
     qs = _publies().filter(Q(departement__iexact=code) | Q(departement2__iexact=code))
-    return render(
-        request,
-        "annuaire/liste_praticiens.html",
+    resultats, ctx = _contexte_liste(request, qs, f"/departement/{code}", f"Un nom, une ville du {code}…")
+    voisins = [{"num": n, "nom": nom_departement(n)} for n in LIMITROPHES.get(code, [])]
+    ctx.update(
         {
-            "praticiens": qs,
-            "titre": f"Praticiens TSA — Département {code} ({nom_departement(code)})",
+            "praticiens": resultats,
+            "total_zone": qs.count(),
+            "titre": nom_departement(code),
+            "code_dept": code,
+            "masquer_dept": True,
+            "voisins": voisins,
             "title": f"Praticiens TSA — Département {code} ({nom_departement(code)})",
             "noindex": not qs.exists(),
-        },
+        }
     )
+    return render(request, "annuaire/liste_praticiens.html", ctx)
 
 
 def ville(request: HttpRequest, slug: str) -> HttpResponse:
@@ -212,31 +323,75 @@ def ville(request: HttpRequest, slug: str) -> HttpResponse:
         elif p0.ville2:
             nom = p0.ville2
             dept = p0.departement2 or p0.departement
-    return render(
-        request,
-        "annuaire/liste_praticiens.html",
+    qs = _publies().filter(pk__in=[p.pk for p in matches])
+    resultats, ctx = _contexte_liste(request, qs, f"/ville/{slug}", f"Un nom à {nom}…")
+    ctx.update(
         {
-            "praticiens": matches,
-            "titre": f"Praticiens TSA à {nom}",
+            "praticiens": resultats,
+            "titre": f"Spécialistes TSA à {nom}",
+            "nom_ville": nom,
             "title": f"Praticiens TSA à {nom} — Annuaire TSA",
             "noindex": len(matches) < SEUIL_VILLE_HUB,
             "dept": dept,
-        },
+        }
     )
+    return render(request, "annuaire/liste_praticiens.html", ctx)
+
+
+def _services_asso(brut) -> list[str]:
+    if not brut:
+        return []
+    return [" ".join(part.split()) for part in str(brut).split(",") if part.strip()]
 
 
 def associations(request: HttpRequest) -> HttpResponse:
     qs = Association.objects.filter(statut=Association.Statut.PUBLIE)
     q = (request.GET.get("q") or "").strip()
+    dept = (request.GET.get("dept") or "").strip()
+    services = [s for s in (request.GET.get("services") or "").split(",") if s]
     ids = ids_associations(q)
-    liste = filtrer_queryset(qs, ids) if ids is not None else list(qs)
-    type_a = request.GET.get("type") or ""
-    if type_a:
-        liste = [a for a in liste if a.type_association == type_a]
+    base = filtrer_queryset(qs, ids) if ids is not None else list(qs)
+
+    def passe(a, sauf=""):
+        if sauf != "dept" and dept and a.departement != dept:
+            return False
+        if sauf != "service" and services:
+            presents = _services_asso(a.services)
+            if not all(s in presents for s in services):
+                return False
+        return True
+
+    liste = [a for a in base if passe(a)]
+    comptes_dept = {}
+    for a in base:
+        if passe(a, "dept") and a.departement:
+            comptes_dept[a.departement] = comptes_dept.get(a.departement, 0) + 1
+    departements = [
+        {"num": num, "nom": nom_departement(num), "n": n}
+        for num, n in sorted(comptes_dept.items())
+    ]
+    comptes_services = {
+        s: sum(1 for a in base if passe(a, "service") and s in _services_asso(a.services))
+        for s in SERVICES_ASSOCIATIONS
+    }
+    paginator = Paginator(liste, PAGE_SIZE)
+    page = paginator.get_page(request.GET.get("page") or 1)
     return render(
         request,
         "annuaire/associations.html",
-        {"associations": liste, "q": q, "type": type_a, "title": "Associations TSA — Annuaire TSA"},
+        {
+            "associations": page.object_list,
+            "page": page,
+            "total": len(liste),
+            "total_publie": qs.count(),
+            "q": q,
+            "dept": dept,
+            "services": services,
+            "departements": departements,
+            "services_filtres": SERVICES_ASSOCIATIONS,
+            "comptes_services": comptes_services,
+            "title": "Associations TSA — Annuaire TSA",
+        },
     )
 
 
@@ -257,10 +412,23 @@ def cra(request: HttpRequest) -> HttpResponse:
     q = (request.GET.get("q") or "").strip()
     cat = request.GET.get("cat") or "CRA"
     region = request.GET.get("region") or ""
+    from .cra import centres as centres_cra
+
     liste = filtrer_centres(q, cat, region)
+    liste_prete = bool(region or q)
     groupes: dict[str, list] = {}
-    for c in liste:
-        groupes.setdefault(c.get("region") or "Autre", []).append(c)
+    if liste_prete:
+        for c in liste:
+            groupes.setdefault(c.get("region") or "Autre", []).append(c)
+    cats_regions = []
+    vus = set()
+    for c in centres_cra():
+        if cat != "tous" and c.get("categorie") != cat:
+            continue
+        nom_region = c.get("region") or ""
+        if nom_region and nom_region not in vus:
+            vus.add(nom_region)
+            cats_regions.append(nom_region)
     return render(
         request,
         "annuaire/cra.html",
@@ -269,7 +437,10 @@ def cra(request: HttpRequest) -> HttpResponse:
             "q": q,
             "cat": cat,
             "region": region,
-            "regions": regions(),
+            "regions": cats_regions or regions(),
+            "liste_prete": liste_prete,
+            "total_centres": len(centres_cra()),
+            "total_filtres": len(liste) if liste_prete else 0,
             "description_intimagir": description_intimagir(),
             "title": "Centres Ressources Autisme (CRA) — Annuaire TSA",
         },
@@ -285,10 +456,18 @@ def livres(request: HttpRequest) -> HttpResponse:
     if cat:
         liste = [livre for livre in liste if livre.categorie == cat]
     classiques = [livre for livre in liste if livre.type != "nouveaute"]
+    nouveautes = [livre for livre in liste if livre.type == "nouveaute"]
     return render(
         request,
         "annuaire/livres.html",
-        {"livres": classiques, "q": q, "categorie": cat, "title": "Livres TSA — Annuaire TSA"},
+        {
+            "livres": classiques,
+            "nouveautes": nouveautes,
+            "q": q,
+            "categorie": cat,
+            "categories": CATEGORIES_LIVRE_FILTRE,
+            "title": "Livres TSA — Annuaire TSA",
+        },
     )
 
 

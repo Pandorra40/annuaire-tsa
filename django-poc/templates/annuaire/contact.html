@@ -1,10 +1,29 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="wrap page">
-  <h1>Contact</h1>
-  <div class="card">
-    <p>Pour une question sur le projet, un signalement ou une contribution : <a href="mailto:annuaire.tsa@gmail.com">annuaire.tsa@gmail.com</a>.</p>
-    <p>Vous écrivez à une seule personne, bénévole.</p>
+<section class="hero hero-page">
+  <div class="hero-inner">
+    <h1>Contact</h1>
+    <p class="lead texte-normal">Une question, un signalement, une suggestion ? Écrivez-moi.</p>
+    <p class="lead texte-falc">Vous voulez m’écrire ? Voici comment.</p>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap">
+    <div class="card">
+      <div class="texte-normal">
+        <h2>M'écrire</h2>
+        <p>Pour toute question sur le projet, signalement d'une erreur ou proposition de contribution. Vous écrivez à une seule personne, bénévole.</p>
+      </div>
+      <div class="texte-falc">
+        <h2>M’écrire</h2>
+        <p>Vous pouvez m’écrire pour une question sur le site, signaler une erreur, ou proposer une idée. Vous écrivez à une seule personne. Elle s’occupe du site bénévolement.</p>
+      </div>
+      <p><a class="btn btn-dark" href="mailto:annuaire.tsa@gmail.com">✉️ annuaire.tsa@gmail.com</a></p>
+    </div>
+    <div class="card">
+      <p class="texte-normal">Ce projet est <strong>open source</strong>. Le code est disponible sur <a href="https://github.com/Pandorra40/annuaire-tsa" rel="noopener">GitHub</a>.</p>
+      <p class="texte-falc">Le code du site est public. Vous pouvez le voir sur <a href="https://github.com/Pandorra40/annuaire-tsa" rel="noopener">GitHub</a>.</p>
+    </div>
   </div>
 </section>
 {% endblock %}

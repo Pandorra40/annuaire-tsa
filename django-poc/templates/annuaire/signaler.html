@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="wrap page">
+<section class="page-title"><div class="wrap">
   <h1>Signaler une erreur</h1>
+  {% if ok %}<div class="card"><p>Signalement enregistré. Merci.</p></div>{% endif %}
   <form class="card" method="post">
     {% csrf_token %}
     <input type="hidden" name="id" value="{{ cible_id }}">
@@ -9,5 +10,5 @@
     {% include "annuaire/_form_fields.html" %}
     <p><button type="submit">Envoyer le signalement</button></p>
   </form>
-</section>
+</div></section>
 {% endblock %}

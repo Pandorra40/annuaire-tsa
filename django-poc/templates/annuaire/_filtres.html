@@ -1,0 +1,44 @@
+{% load affichage %}
+<form class="panel" method="get" action="{{ action_filtre|default:'/' }}">
+  <label for="q">Rechercher un praticien</label>
+  <input id="q" type="search" name="q" value="{{ q }}" placeholder="{{ placeholder_recherche|default:'ex. orthophoniste Lyon, Bordeaux, 33…' }}" aria-label="Rechercher un praticien par métier, ville, département ou nom">
+  <p class="muted">Plusieurs mots = tous présents (ex. métier + ville). Cherche aussi dans le nom, le département et les rubriques de la fiche.</p>
+  <p><button type="submit">Rechercher</button></p>
+
+  <button type="button" class="filtres-toggle" data-filtres aria-expanded="false" aria-controls="filtres-corps">
+    <span>Filtres{% if filtres_actifs %} ({{ filtres_actifs|length }}){% endif %}</span>
+    <span aria-hidden="true">▾</span>
+  </button>
+
+  <div id="filtres-corps" class="filtres-corps">
+    <span class="filtre-label">Métier</span>
+    <div class="pastilles">
+      <a class="pastille {% if not type or type == 'tous' %}active{% endif %}" href="{{ lien_tous_types }}" aria-pressed="{% if not type or type == 'tous' %}true{% else %}false{% endif %}">Tous <span>{{ comptes.total_type }}</span></a>
+      {% for t in types %}
+        <a class="pastille {{ t|classe_metier }} {% if type == t %}active{% endif %} {% if comptes.types|get_item:t == 0 and type != t %}disabled{% endif %}" href="{{ comptes.liens_type|get_item:t }}" aria-pressed="{% if type == t %}true{% else %}false{% endif %}">{{ t }} <span>{{ comptes.types|get_item:t }}</span></a>
+      {% endfor %}
+    </div>
+
+    <span class="filtre-label">Public reçu</span>
+    <div class="pastilles">
+      <a class="pastille {% if not age or age == 'tous' %}active{% endif %}" href="{{ lien_tous_ages }}">Tous âges <span>{{ comptes.total_age }}</span></a>
+      {% for a in ages %}
+        <a class="pastille {% if age == a %}active{% endif %} {% if comptes.ages|get_item:a == 0 and age != a %}disabled{% endif %}" href="{{ comptes.liens_age|get_item:a }}">{{ a }} <span>{{ comptes.ages|get_item:a }}</span></a>
+      {% endfor %}
+    </div>
+
+    <span class="filtre-label">Ce que propose le praticien</span>
+    <div class="pastilles">
+      <a class="pastille {% if bilans == 'oui' %}active{% endif %} {% if comptes.bilans == 0 and bilans != 'oui' %}disabled{% endif %}" href="{{ lien_bilans }}">Réalise des bilans <span>{{ comptes.bilans }}</span></a>
+      <a class="pastille {% if tele == 'oui' %}active{% endif %} {% if comptes.tele == 0 and tele != 'oui' %}disabled{% endif %}" href="{{ lien_tele }}">Téléconsultation <span>{{ comptes.tele }}</span></a>
+    </div>
+  </div>
+
+  <div class="filtres-actifs">
+    <span class="muted">{% if filtres_actifs %}Filtres actifs :{% else %}Aucun filtre — toutes les fiches sont affichées.{% endif %}</span>
+    {% for f in filtres_actifs %}
+      <a class="puce-filtre" href="{{ f.lien }}" aria-label="Retirer le filtre {{ f.libelle }}">{{ f.libelle }} ×</a>
+    {% endfor %}
+    {% if filtres_actifs %}<a href="{{ action_filtre|default:'/' }}">Tout effacer</a>{% endif %}
+  </div>
+</form>

@@ -1,12 +1,27 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="wrap page">
-  <h1>Suggérer un praticien</h1>
-  <p class="lead">Un praticien n'entre dans l'annuaire que si son identifiant national est vérifié. Téléphone ou site web obligatoire. Pas d'e-mail praticien publié.</p>
+<section class="page-title"><div class="wrap">
+  <p><a href="/">← Retour à l'annuaire</a></p>
+  <p class="muted">Suggérer un praticien</p>
+  <h1>Vous connaissez un praticien qui n'apparaît pas ?</h1>
+  <div class="texte-normal">
+    <p>Indiquez au minimum son identité, son numéro RPPS ou ADELI, et un moyen de le joindre. Elle sera relue avant d’être publiée.</p>
+  </div>
+  <div class="texte-falc">
+    <p>Vous connaissez un professionnel spécialisé en autisme qui n’est pas sur le site ?</p>
+    <p>Il faut son nom, sa ville, son numéro officiel (RPPS ou ADELI), et un moyen de le joindre.</p>
+  </div>
+  <div class="card">
+    <h2>Conditions pour être publié</h2>
+    <p>L'annuaire ne référence que des praticiens inscrits au répertoire national (RPPS ou ADELI) et joignables. Ces deux éléments sont obligatoires. Pas d'e-mail praticien publié.</p>
+  </div>
+  {% if ok %}
+    <div class="card"><p>Suggestion envoyée. Merci. Chaque suggestion est relue à la main avant publication.</p></div>
+  {% endif %}
   <form class="card" method="post">
     {% csrf_token %}
     {% include "annuaire/_form_fields.html" %}
     <p><button type="submit">Envoyer la suggestion</button></p>
   </form>
-</section>
+</div></section>
 {% endblock %}

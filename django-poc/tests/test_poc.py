@@ -370,6 +370,32 @@ class MaintenanceTests(TestCase):
         self.assertContains(page, "Pause technique.", status_code=503)
 
 
+class ImportSqliteTests(TestCase):
+    def test_importer_sqlite_compte_seulement(self):
+        import sqlite3
+        import tempfile
+        from io import StringIO
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source.sqlite3"
+            src = sqlite3.connect(source)
+            src.execute(
+                "CREATE TABLE praticiens (id INTEGER, nom TEXT, type TEXT, ville TEXT, departement TEXT, statut TEXT, adeli TEXT)"
+            )
+            src.execute(
+                "INSERT INTO praticiens VALUES (9, 'Import Fictif', 'Psychologue', 'Lyon', '69', 'publie', '10000000009')"
+            )
+            src.commit()
+            src.close()
+            sortie = StringIO()
+            call_command("importer_sqlite", source=str(source), vider=True, stdout=sortie)
+            texte = sortie.getvalue()
+            self.assertIn("praticiens: 1", texte)
+            self.assertNotIn("Import Fictif", texte)
+            self.assertTrue(Praticien.objects.filter(pk=9, nom="Import Fictif").exists())
+
+
 class ImportDumpTests(TestCase):
     def test_parse_insert(self):
         from annuaire.mysql_dump import iter_inserts

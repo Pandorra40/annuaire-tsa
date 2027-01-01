@@ -1,15 +1,51 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="wrap page">
-  <h1>{{ titre }}</h1>
-  {% if not praticiens %}
-    <div class="card"><p>Aucun praticien publié pour cette zone.</p></div>
-  {% endif %}
-  {% for p in praticiens %}
-    <article class="card">
-      <h2><a href="/praticien/{{ p.id }}">{{ p.nom }}</a></h2>
-      <p><span class="badge">{{ p.type }}</span> · {{ p.ville }} ({{ p.departement }})</p>
-    </article>
-  {% endfor %}
+<section class="hero hero-page fiche-hero">
+  <div class="hero-inner">
+    <p><a href="/">← Retour à l'annuaire</a></p>
+    {% if code_dept %}
+      <div class="fiche-head">
+        <div class="num-dept text-degrade-hero">{{ code_dept }}</div>
+        <div>
+          <h1>{{ titre }}</h1>
+          <p class="lead">Praticiens spécialisés TSA dans ce département</p>
+        </div>
+      </div>
+    {% else %}
+      <h1>{{ titre }}</h1>
+      <p class="lead">Annuaire collaboratif de praticiens spécialisés dans l'autisme{% if dept %} dans le département {{ dept }}{% endif %}. Vérifiez toujours les informations auprès du professionnel avant un rendez-vous.</p>
+      {% if dept %}<p><a href="/departement/{{ dept }}">Voir tout le département {{ dept }} →</a></p>{% endif %}
+    {% endif %}
+  </div>
+</section>
+<section class="section">
+  <div class="wrap">
+    {% include "annuaire/_filtres.html" %}
+    <p class="muted" role="status">
+      {{ praticiens|length }} praticien{{ praticiens|length|pluralize }}{% if code_dept %} trouvé{{ praticiens|length|pluralize }}{% endif %}
+      {% if code_dept and total_zone and praticiens|length != total_zone %} sur {{ total_zone }} dans le département{% endif %}
+    </p>
+    {% if not praticiens %}
+      <div class="vide">
+        {% if code_dept %}
+          <p>{% if total_zone %}Aucun praticien ne correspond à ces critères.{% else %}Aucun praticien référencé dans ce département pour le moment.{% endif %}</p>
+        {% else %}
+          <p>Aucun praticien référencé pour cette ville.</p>
+        {% endif %}
+        <p><a class="btn btn-ghost" href="/cra">CRA</a> <a class="btn btn-ghost" href="/associations">Associations</a> <a class="btn btn-dark" href="/suggerer">Suggérer un praticien →</a></p>
+      </div>
+    {% endif %}
+    <div class="liste">
+      {% for p in praticiens %}{% include "annuaire/_carte.html" %}{% endfor %}
+    </div>
+    {% if voisins %}
+      <div class="section">
+        <p class="muted">Départements limitrophes</p>
+        <div class="voisins">
+          {% for v in voisins %}<a href="/departement/{{ v.num }}">{{ v.nom }} <span class="muted">{{ v.num }}</span></a>{% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
 </section>
 {% endblock %}

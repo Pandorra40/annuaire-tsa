@@ -1,61 +1,111 @@
 {% extends "base.html" %}
-{% load liens %}
+{% load liens affichage %}
 {% block content %}
-<article class="wrap page">
-  <p><a href="/">← Annuaire</a></p>
-  <h1>{{ praticien.nom }}</h1>
-  <p><span class="badge">{{ praticien.type }}</span> · {{ praticien.ville }} ({{ praticien.departement }})</p>
-  <div class="card">
-    {% if praticien.adresse %}<p>{{ praticien.adresse }}, {{ praticien.ville }}</p>{% endif %}
-    {% if praticien.ville2 or praticien.adresse2 %}
-      <p>Second lieu : {{ praticien.adresse2 }} {{ praticien.ville2 }} {% if praticien.departement2 %}({{ praticien.departement2 }}){% endif %}</p>
-    {% endif %}
-    {% if praticien.telephone %}<p>Téléphone : <a href="tel:{{ praticien.telephone }}">{{ praticien.telephone }}</a></p>{% endif %}
-    {% if praticien.site_web|lien_http %}<p>Site : <a href="{{ praticien.site_web|lien_http }}" rel="noopener noreferrer">{{ praticien.site_web }}</a></p>{% endif %}
-    {% if praticien.adeli %}<p>Identifiant : {{ praticien.adeli }}</p>{% endif %}
-    {% if praticien.ages %}<p>Public : {{ praticien.ages_affichage }}</p>{% endif %}
-    {% if praticien.delai %}<p>Délai : {{ praticien.delai }}</p>{% endif %}
-    <p>{% if praticien.teleconsultation %}Téléconsultation possible{% else %}Pas de téléconsultation indiquée{% endif %}</p>
-    {% if praticien.fait_bilans == 1 %}<p>Réalise des bilans diagnostiques.</p>{% endif %}
-    {% if praticien.fait_bilans == 0 %}<p>N'indique pas réaliser de bilans (oriente ailleurs).</p>{% endif %}
-    <p class="muted">{{ praticien.confirmations }} confirmation{{ praticien.confirmations|pluralize }} communautaire{{ praticien.confirmations|pluralize }}</p>
-    <p><a href="/departement/{{ praticien.departement }}">Voir le département {{ praticien.departement }}</a></p>
+<section class="hero fiche-hero">
+  <div class="hero-inner">
+    <p><a href="/">← Retour à l'annuaire</a></p>
+    <div class="fiche-head">
+      <div class="avatar" aria-hidden="true">{{ praticien.nom|initiales }}</div>
+      <div>
+        <h1>{{ praticien.nom }} {% if praticien.created_at|est_nouveau %}<span class="badge badge-new">● Nouveau</span>{% endif %}</h1>
+        <p class="lead">{{ praticien.type }} · {{ praticien.ville }}{% if praticien.ville2 %} + {{ praticien.ville2 }}{% endif %} <a href="/departement/{{ praticien.departement }}">({{ praticien.departement }})</a></p>
+        <div class="badges">
+          {% for age in praticien.ages_liste %}<span class="badge">{{ age }}</span>{% endfor %}
+          {% if praticien.fait_bilans == 1 %}<span class="badge badge-ok">Réalise des bilans</span>{% endif %}
+          {% if praticien.fait_bilans == 0 %}<span class="badge">Ne réalise pas de bilans</span>{% endif %}
+          {% if praticien.teleconsultation %}<span class="badge badge-ok">Téléconsultation</span>{% endif %}
+          {% if praticien.delai %}<span class="badge badge-warn">Délai : {{ praticien.delai }}</span>{% endif %}
+        </div>
+      </div>
+    </div>
   </div>
-  {% if praticien.types_intervention %}<section class="card"><h2>Types d'intervention</h2><p class="note">{{ praticien.types_intervention }}</p></section>{% endif %}
-  {% if praticien.tarifs %}<section class="card"><h2>Tarifs</h2><p class="note">{{ praticien.tarifs }}</p></section>{% endif %}
-  {% if praticien.bilans %}<section class="card"><h2>Bilans</h2><p class="note">{{ praticien.bilans }}</p></section>{% endif %}
-  {% if praticien.formations %}<section class="card"><h2>Formations</h2><p class="note">{{ praticien.formations }}</p></section>{% endif %}
-  {% if praticien.experience %}<section class="card"><h2>Expérience</h2><p class="note">{{ praticien.experience }}</p></section>{% endif %}
-  {% if praticien.modalites %}<section class="card"><h2>Modalités</h2><p class="note">{{ praticien.modalites }}</p></section>{% endif %}
-  {% if praticien.autres_infos %}<section class="card"><h2>Autres informations</h2><p class="note">{{ praticien.autres_infos }}</p></section>{% endif %}
-
-  <section class="card">
-    <h2>Cette fiche est-elle à jour ?</h2>
-    <form method="post" action="/praticien/{{ praticien.id }}/confirmer">
-      {% csrf_token %}
-      <button type="submit">Confirmer la fiche</button>
-    </form>
-    <p><a href="/signaler?id={{ praticien.id }}">Signaler une erreur ou demander un retrait</a></p>
-  </section>
-
-  {% if contact_form %}
-  <section class="card">
-    <h2>Écrire au praticien</h2>
-    <p class="muted">L'adresse du praticien n'est jamais affichée. Le message lui est transmis par courriel.</p>
-    <form method="post" action="/praticien/{{ praticien.id }}/contact">
-      {% csrf_token %}
-      {{ contact_form.jeton_temps }}
-      {{ contact_form.non_field_errors }}
-      <p class="hp"><label>Ne pas remplir {{ contact_form.adresse_complement }}</label></p>
-      <label>{{ contact_form.nom.label }} {{ contact_form.nom }}</label>
-      {{ contact_form.nom.errors }}
-      <label>{{ contact_form.email.label }} {{ contact_form.email }}</label>
-      {{ contact_form.email.errors }}
-      <label>{{ contact_form.message.label }} {{ contact_form.message }}</label>
-      {{ contact_form.message.errors }}
-      <p><button type="submit">Envoyer</button></p>
-    </form>
-  </section>
-  {% endif %}
-</article>
+</section>
+<section class="section">
+  <div class="wrap fiche-grid">
+    <div class="card">
+      <h2>Contact</h2>
+      {% if praticien.telephone %}
+        <p><a href="{{ praticien.telephone|telephone_href }}">{{ praticien.telephone|telephone_affiche }}</a></p>
+      {% else %}
+        <p class="muted">Téléphone non renseigné</p>
+      {% endif %}
+      {% if praticien.site_web|lien_http %}<p><a href="{{ praticien.site_web|lien_http }}" rel="noopener noreferrer">Site web / prise de rendez-vous</a></p>{% endif %}
+      {% if praticien.adeli %}<p class="muted">{{ praticien.adeli|libelle_identifiant:praticien.type }} : {{ praticien.adeli }}</p>{% endif %}
+      <p class="muted">Fiche publiée le {{ praticien.created_at|date:"d/m/Y" }}. Les informations sont vérifiées au moment de la publication. Les disponibilités et les tarifs peuvent avoir changé depuis : confirmez-les auprès du praticien avant de vous déplacer.</p>
+      {% if contact_form %}
+        <h3>Écrire au praticien</h3>
+        <p class="muted">L'adresse du praticien n'est jamais affichée. Le message lui est transmis par courriel.</p>
+        <form method="post" action="/praticien/{{ praticien.id }}/contact">
+          {% csrf_token %}
+          {{ contact_form.jeton_temps }}
+          {{ contact_form.non_field_errors }}
+          <p class="hp"><label>Ne pas remplir {{ contact_form.adresse_complement }}</label></p>
+          <label>{{ contact_form.nom.label }} {{ contact_form.nom }}</label>
+          {{ contact_form.nom.errors }}
+          <label>{{ contact_form.email.label }} {{ contact_form.email }}</label>
+          {{ contact_form.email.errors }}
+          <label>{{ contact_form.message.label }} {{ contact_form.message }}</label>
+          {{ contact_form.message.errors }}
+          <p><button type="submit">Envoyer le message →</button></p>
+        </form>
+      {% endif %}
+    </div>
+    <div class="card">
+      <h2>Localisation</h2>
+      <div class="{% if praticien.ville2 %}deux{% endif %}">
+        <div>
+          {% if praticien.ville2 %}<p class="muted">Lieu 1</p>{% endif %}
+          <p>{% if praticien.adresse %}{{ praticien.adresse }}, {% endif %}{{ praticien.ville }} ({{ praticien.departement }})</p>
+          <p><a href="/ville/{{ praticien.slug_villes.0 }}">Voir les praticiens à {{ praticien.ville }} →</a></p>
+          <p><a href="/departement/{{ praticien.departement }}">Voir tous les praticiens du {{ praticien.departement }} →</a></p>
+        </div>
+        {% if praticien.ville2 or praticien.departement2 %}
+        <div>
+          <p class="muted">Lieu 2</p>
+          <p>{% if praticien.adresse2 %}{{ praticien.adresse2 }}, {% endif %}{{ praticien.ville2 }} {% if praticien.departement2 %}({{ praticien.departement2 }}){% endif %}</p>
+          {% if praticien.departement2 and praticien.departement2 != praticien.departement %}
+            <p><a href="/departement/{{ praticien.departement2 }}">Voir tous les praticiens du {{ praticien.departement2 }} →</a></p>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% if praticien.types_intervention or praticien.tarifs or praticien.bilans or praticien.formations or praticien.experience or praticien.modalites or praticien.autres_infos %}
+    <div class="card">
+      <h2>Informations complémentaires</h2>
+      {% if praticien.types_intervention %}<div class="rubrique"><strong>Types d'intervention</strong><p class="note">{{ praticien.types_intervention }}</p></div>{% endif %}
+      {% if praticien.tarifs %}<div class="rubrique"><strong>Tarifs</strong><p class="note">{{ praticien.tarifs }}</p></div>{% endif %}
+      {% if praticien.bilans %}<div class="rubrique"><strong>Bilans</strong><p class="note">{{ praticien.bilans }}</p></div>{% endif %}
+      {% if praticien.formations %}<div class="rubrique"><strong>Formations complémentaires</strong><p class="note">{{ praticien.formations }}</p></div>{% endif %}
+      {% if praticien.experience %}<div class="rubrique"><strong>Expérience</strong><p class="note">{{ praticien.experience }}</p></div>{% endif %}
+      {% if praticien.modalites %}<div class="rubrique"><strong>Modalités</strong><p class="note">{{ praticien.modalites }}</p></div>{% endif %}
+      {% if praticien.autres_infos %}<p class="note">{{ praticien.autres_infos }}</p>{% endif %}
+    </div>
+    {% endif %}
+    <div class="trois">
+      <div class="card">
+        <h2>Confirmations</h2>
+        {% if praticien.confirmations %}
+          <p><strong>{{ praticien.confirmations }}</strong> confirmation{{ praticien.confirmations|pluralize }}</p>
+        {% else %}
+          <p class="muted">Pas encore de confirmation — c’est fréquent sur les fiches récentes.</p>
+        {% endif %}
+        <form method="post" action="/praticien/{{ praticien.id }}/confirmer">
+          {% csrf_token %}
+          <button type="submit">✓ Confirmer cette fiche</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Cette fiche est-elle exacte ?</h2>
+        <p>Une information vous semble inexacte ou obsolète ?</p>
+        <p><a class="btn btn-ghost" href="/signaler?id={{ praticien.id }}">Signaler une erreur</a></p>
+      </div>
+      <div class="card">
+        <h2>Vous êtes ce praticien ?</h2>
+        <p class="muted">Vous pouvez demander une correction ou le retrait de votre fiche.</p>
+        <p><a href="/signaler?id={{ praticien.id }}">Demander une correction</a></p>
+      </div>
+    </div>
+  </div>
+</section>
 {% endblock %}

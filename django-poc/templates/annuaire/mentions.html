@@ -1,18 +1,28 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="wrap page">
-  <h1>Mentions légales</h1>
+<section class="hero hero-page">
+  <div class="hero-inner">
+    <h1>Mentions légales</h1>
+    <p class="lead">Informations légales sur l'éditeur et l'hébergement du site.</p>
+  </div>
+</section>
+<section class="section"><div class="wrap deux">
   <div class="card">
     <h2>Éditeur</h2>
     <p>Site édité à titre bénévole par Pandorra40 — <a href="mailto:annuaire.tsa@gmail.com">annuaire.tsa@gmail.com</a></p>
-    <h2>Responsable du traitement</h2>
-    <p>M. Husic. Droits d'accès, de rectification, d'effacement, d'opposition, de limitation et de portabilité. Réclamation possible auprès de la <a href="https://www.cnil.fr">CNIL</a>.</p>
+  </div>
+  <div class="card">
     <h2>Hébergement (site actuel)</h2>
     <p>Porte d'entrée : Infomaniak Network SA, VPS. Application et base auto-hébergées par l'éditeur. Ce POC Django n'est pas déployé.</p>
+  </div>
+  <div class="card">
+    <h2>Responsable du traitement</h2>
+    <p>M. Husic. Droits d'accès, de rectification, d'effacement, d'opposition, de limitation et de portabilité. Réclamation possible auprès de la <a href="https://www.cnil.fr">CNIL</a>.</p>
+  </div>
+  <div class="card">
     <h2>Données</h2>
     <p>Pas d'inscription publique. Le contenu des messages de contact n'est pas stocké ; date, fiche, e-mail de l'expéditeur et IP sont journalisés 12 mois. Voir aussi <a href="/donnees-praticiens">Données praticiens</a>.</p>
-    <h2>Code</h2>
     <p>Projet open source sous licence AGPL-3.0.</p>
   </div>
-</section>
+</div></section>
 {% endblock %}

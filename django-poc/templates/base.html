@@ -1,6 +1,6 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="text-md">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,25 +11,64 @@
 </head>
 <body>
   <a class="skip" href="#contenu">Aller au contenu</a>
-  <div class="rainbow" aria-hidden="true"></div>
   <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="/">
-        <img src="{% static 'annuaire/logo-tsa.svg' %}" alt="" width="36" height="36">
-        <span>Annuaire TSA</span>
-      </a>
-      <nav aria-label="Principal">
-        <a href="/">Annuaire</a>
-        <a href="/associations">Associations</a>
-        <a href="/cra">CRA</a>
-        <a href="/ressources/livres">Ressources</a>
-        <a href="/suggerer">Suggérer</a>
-      </nav>
+    <div class="header-inner">
+      <div class="header-actions">
+        <a class="brand" href="/">
+          <img src="{% static 'annuaire/logo-tsa.svg' %}" alt="">
+          <span>Annuaire TSA</span>
+        </a>
+        <nav class="nav-principale" aria-label="Navigation principale">
+          <a href="/" {% if chemin == "/" %}aria-current="page"{% endif %}>Annuaire</a>
+          <a href="/associations" {% if chemin == "/associations" or "/association/" in chemin %}aria-current="page"{% endif %}>Associations</a>
+          <a href="/cra" {% if chemin == "/cra" %}aria-current="page"{% endif %}>CRA</a>
+          <a href="/ressources/livres" {% if "/ressources" in chemin %}aria-current="page"{% endif %}>Ressources</a>
+        </nav>
+      </div>
+      <div class="header-actions">
+        <a class="btn-suggest" href="/suggerer">Suggérer un praticien</a>
+        <button type="button" class="icon-btn" data-reduire aria-label="Réduire la taille du texte" title="Réduire la taille du texte">A-</button>
+        <button type="button" class="icon-btn" data-agrandir aria-label="Agrandir la taille du texte" title="Agrandir la taille du texte">A+</button>
+        <button type="button" class="icon-btn desk-only" data-lecture aria-pressed="false" aria-label="Mode lecture simplifiée" title="Mode lecture simplifiée">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        </button>
+        <button type="button" class="icon-btn desk-only" data-contraste aria-pressed="false" aria-label="Mode contraste élevé" title="Mode contraste élevé">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 0 20z" fill="currentColor"/></svg>
+        </button>
+        {% if chemin == "/apropos" or chemin == "/contact" or chemin == "/suggerer" %}
+        <button type="button" class="icon-btn desk-only" data-falc aria-pressed="false" aria-label="Version facile à lire">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 10v12"/>
+            <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>
+          </svg>
+        </button>
+        {% endif %}
+        <button type="button" class="icon-btn menu-toggle" data-menu aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mobile-menu">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="mobile-menu" class="mobile-menu">
+      <a href="/" {% if chemin == "/" %}aria-current="page"{% endif %}>Annuaire</a>
+      <a href="/associations" {% if chemin == "/associations" %}aria-current="page"{% endif %}>Associations</a>
+      <a href="/cra" {% if chemin == "/cra" %}aria-current="page"{% endif %}>CRA</a>
+      <a href="/ressources/livres" {% if "/ressources" in chemin %}aria-current="page"{% endif %}>Ressources</a>
+      <a href="/suggerer">Suggérer un praticien</a>
+      <div class="mobile-a11y">
+        <p class="filtre-label">Accessibilité</p>
+        <button type="button" class="icon-btn" data-reduire aria-label="Réduire la taille du texte">A-</button>
+        <button type="button" class="icon-btn" data-agrandir aria-label="Agrandir la taille du texte">A+</button>
+        <button type="button" class="icon-btn" data-lecture aria-pressed="false">Lecture</button>
+        <button type="button" class="icon-btn" data-contraste aria-pressed="false">Contraste</button>
+        {% if chemin == "/apropos" or chemin == "/contact" or chemin == "/suggerer" %}
+        <button type="button" class="icon-btn" data-falc aria-pressed="false">Facile à lire</button>
+        {% endif %}
+      </div>
     </div>
   </header>
-  <main id="contenu">
+  <main id="contenu" tabindex="-1">
     {% if messages %}
-      <div class="wrap">
+      <div class="wrap section">
         {% for message in messages %}
           <p class="flash flash-{{ message.tags }}">{{ message }}</p>
         {% endfor %}
@@ -38,16 +77,29 @@
     {% block content %}{% endblock %}
   </main>
   <footer class="site-footer">
-    <div class="wrap footer-inner">
-      <p>Annuaire collaboratif et gratuit. Informations indicatives, pas un avis médical.</p>
+    <aside class="ymyl" role="note" aria-label="Information importante">
+      <div class="wrap">
+        <p><strong>Annuaire indicatif.</strong> Cet annuaire ne remplace pas un avis médical ni un diagnostic. Vérifiez les informations auprès du praticien (RPPS, cabinet) avant tout rendez-vous. Urgence : <strong>15</strong> · Souffrance psy : <strong>3114</strong> (appel gratuit, 24h/24).</p>
+      </div>
+    </aside>
+    <div class="footer-inner">
+      <div>
+        <p><strong>Annuaire TSA</strong></p>
+        <p class="muted">Projet open source · Auto-hébergé · RGPD</p>
+        <p class="muted">Fait avec ♥ pour les familles concernées par les TSA</p>
+      </div>
       <nav aria-label="Pied de page">
         <a href="/apropos">À propos</a>
-        <a href="/contact">Contact</a>
         <a href="/mentions">Mentions légales</a>
-        <a href="/donnees-praticiens">Données praticiens</a>
+        <a href="/donnees-praticiens">Praticiens : vos données</a>
         <a href="/remerciements">Remerciements</a>
+        <a href="/contact">Contact</a>
+        <a href="https://github.com/Pandorra40/annuaire-tsa" rel="noopener" aria-label="GitHub">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
+        </a>
       </nav>
     </div>
   </footer>
+  <script src="{% static 'annuaire/site.js' %}" defer></script>
 </body>
 </html>

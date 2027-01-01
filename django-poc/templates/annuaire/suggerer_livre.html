@@ -1,11 +1,13 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="wrap page">
+<section class="page-title"><div class="wrap">
+  <p><a href="/ressources/livres">← Livres</a></p>
   <h1>Suggérer un livre</h1>
+  {% if ok %}<div class="card"><p>Suggestion enregistrée. Elle sera relue avant publication.</p></div>{% endif %}
   <form class="card" method="post">
     {% csrf_token %}
     {% include "annuaire/_form_fields.html" %}
     <p><button type="submit">Envoyer</button></p>
   </form>
-</section>
+</div></section>
 {% endblock %}
