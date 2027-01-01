@@ -84,15 +84,17 @@ class Command(BaseCommand):
         parser.add_argument("--host", default=os.environ.get("MYSQL_HOST", ""))
         parser.add_argument("--port", default=os.environ.get("MYSQL_PORT", "3306"))
         parser.add_argument("--user", default=os.environ.get("MYSQL_USER", ""))
-        parser.add_argument("--password", default=os.environ.get("MYSQL_PASSWORD", ""))
         parser.add_argument("--database", default=os.environ.get("MYSQL_DATABASE", ""))
         parser.add_argument("--vider", action="store_true", help="Vide les tables cibles avant import.")
+        parser.add_argument(
+            "--sans-tls",
+            action="store_true",
+            help="Désactive TLS vers MySQL. Réservé à un essai local, jamais en production.",
+        )
 
     def handle(self, *args, **options):
         sql = self._lire_sql(options)
-        if options["vider"]:
-            self._vider()
-        compte = self._importer(sql)
+        compte = self._importer(sql, vider=options["vider"])
         rebuild_fts()
         for table, n in compte.items():
             self.stdout.write(f"{table}: {n}")
@@ -120,9 +122,12 @@ class Command(BaseCommand):
             "--raw",
             options["database"],
         ]
+        if not options.get("sans_tls"):
+            cmd.append("--ssl-mode=REQUIRED")
         env = os.environ.copy()
-        if options.get("password"):
-            env["MYSQL_PWD"] = options["password"]
+        mot_de_passe = os.environ.get("MYSQL_PASSWORD", "")
+        if mot_de_passe:
+            env["MYSQL_PWD"] = mot_de_passe
         dumps = []
         for table in TABLES:
             try:
@@ -171,7 +176,9 @@ class Command(BaseCommand):
         SiteSetting.objects.all().delete()
 
     @transaction.atomic
-    def _importer(self, sql: str) -> dict[str, int]:
+    def _importer(self, sql: str, vider: bool = False) -> dict[str, int]:
+        if vider:
+            self._vider()
         compte = {t: 0 for t in TABLES}
         for table, cols, rows in iter_inserts(sql):
             if table not in TABLES:

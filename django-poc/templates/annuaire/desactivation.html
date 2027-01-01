@@ -5,13 +5,23 @@
   <meta name="robots" content="noindex">
   <title>{{ title }} — Annuaire TSA</title>
   <link rel="stylesheet" href="/static/annuaire/site.css">
+  {% if etat == "fragment" %}<script src="/static/annuaire/desactivation.js" defer></script>{% endif %}
 </head>
 <body>
   <main class="wrap page-loose">
     <div class="card">
-      {% if etat == "confirmer" %}
+      {% if etat == "fragment" %}
         <h1>Couper le formulaire de contact</h1>
         <p>Vous êtes sur le point de désactiver le formulaire de contact de votre fiche. Les visiteurs ne pourront plus vous écrire depuis le site, et votre fiche restera en ligne. Rien n'est fait tant que vous n'avez pas confirmé.</p>
+        <form method="post" action="/desactivation-contact" id="form-desact">
+          {% csrf_token %}
+          <input type="hidden" name="desactiver" id="jeton-desact" value="">
+          <button type="submit">Confirmer la désactivation</button>
+        </form>
+        <p class="muted">Si le bouton ne fonctionne pas, le lien a été tronqué. Écrivez à annuaire.tsa@gmail.com.</p>
+      {% elif etat == "confirmer" %}
+        <h1>Couper le formulaire de contact</h1>
+        <p>Vous êtes sur le point de désactiver le formulaire de contact de votre fiche. Rien n'est fait tant que vous n'avez pas confirmé.</p>
         <form method="post" action="/api/contact">
           {% csrf_token %}
           <input type="hidden" name="desactiver" value="{{ token }}">

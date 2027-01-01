@@ -56,10 +56,20 @@ ADMIN_ALLOWED_CIDRS = _env_list("DJANGO_ADMIN_ALLOWED_CIDRS")
 ADMIN_RESEAU_OBLIGATOIRE = not DEBUG
 if ADMIN_RESEAU_OBLIGATOIRE and not ADMIN_ALLOWED_CIDRS:
     raise RuntimeError(
-        "DJANGO_ADMIN_ALLOWED_CIDRS est obligatoire hors DEBUG (ex. plage NetBird 100.64.0.0/10)."
+        "DJANGO_ADMIN_ALLOWED_CIDRS est obligatoire hors DEBUG. "
+        "Indiquer les IP NetBird des postes d'administration, pas toute la plage 100.64.0.0/10."
     )
 
 TRUSTED_PROXY_CIDRS = _env_list("DJANGO_TRUSTED_PROXY_CIDRS")
+BEHIND_PROXY = _env_bool("DJANGO_BEHIND_PROXY", False)
+if not DEBUG and BEHIND_PROXY and not TRUSTED_PROXY_CIDRS:
+    raise RuntimeError(
+        "DJANGO_TRUSTED_PROXY_CIDRS est obligatoire si DJANGO_BEHIND_PROXY=1 hors DEBUG "
+        "(IP NetBird du VPS qui porte NPMplus)."
+    )
+
+ADMIN_2FA_OBLIGATOIRE = _env_bool("DJANGO_ADMIN_2FA", not DEBUG)
+ANTI_SPAM_AGE_MIN = int(_env("DJANGO_ANTI_SPAM_AGE_MIN", "3") or "3")
 
 PUBLIC_BASE_URL = _env("DJANGO_PUBLIC_BASE_URL", "http://localhost:8000").rstrip("/")
 
@@ -90,6 +100,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "config.middleware.AdminLoginRateLimitMiddleware",
+    "config.middleware.AdminTOTPMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "config.middleware.MaintenanceMiddleware",
@@ -188,7 +199,6 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 X_FRAME_OPTIONS = "DENY"
 
-BEHIND_PROXY = _env_bool("DJANGO_BEHIND_PROXY", False)
 if BEHIND_PROXY:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     USE_X_FORWARDED_HOST = True
@@ -202,7 +212,8 @@ else:
     CSRF_COOKIE_SECURE = False
     SECURE_SSL_REDIRECT = False
 
-SECURE_HSTS_SECONDS = int(_env("DJANGO_HSTS_SECONDS", "0") or "0")
+_hsts_defaut = "0" if DEBUG else "31536000"
+SECURE_HSTS_SECONDS = int(_env("DJANGO_HSTS_SECONDS", _hsts_defaut) or "0")
 SECURE_HSTS_INCLUDE_SUBDOMAINS = SECURE_HSTS_SECONDS > 0
 SECURE_HSTS_PRELOAD = False
 
@@ -210,6 +221,8 @@ EMAIL_BACKEND = _env(
     "DJANGO_EMAIL_BACKEND",
     "django.core.mail.backends.console.EmailBackend" if DEBUG else "django.core.mail.backends.smtp.EmailBackend",
 )
+if not DEBUG and EMAIL_BACKEND.endswith("console.EmailBackend"):
+    raise RuntimeError("Le backend e-mail console est interdit hors DEBUG : les messages iraient dans les journaux.")
 EMAIL_HOST = _env("DJANGO_EMAIL_HOST", "smtp.gmail.com")
 EMAIL_PORT = int(_env("DJANGO_EMAIL_PORT", "587") or "587")
 EMAIL_HOST_USER = _env("DJANGO_EMAIL_HOST_USER")

@@ -14,3 +14,4 @@ staticfiles
 !.env.example
 README.md
 tests
+__pycache__

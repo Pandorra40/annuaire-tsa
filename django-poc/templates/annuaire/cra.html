@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load liens %}
 {% block content %}
 <section class="hero"><div class="wrap">
   <h1>Centres Ressources Autisme</h1>
@@ -39,7 +40,7 @@
         {% if c.adresse %}<p>{{ c.adresse }}{% if c.codePostal %} — {{ c.codePostal }}{% endif %} {{ c.ville }}</p>{% endif %}
         {% if c.telephone %}<p>Tél. {{ c.telephone }}</p>{% endif %}
         {% if c.email %}<p>{{ c.email }}</p>{% endif %}
-        {% if c.siteWeb %}<p><a href="{{ c.siteWeb }}" rel="noopener noreferrer">{{ c.siteWeb }}</a></p>{% endif %}
+        {% if c.siteWeb|lien_http %}<p><a href="{{ c.siteWeb|lien_http }}" rel="noopener noreferrer">{{ c.siteWeb }}</a></p>{% endif %}
         {% if c.specialisation %}<p>{{ c.specialisation }}</p>{% endif %}
         {% if c.horaires %}<p class="muted">{{ c.horaires }}</p>{% endif %}
       </article>

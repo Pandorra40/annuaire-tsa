@@ -2,8 +2,12 @@ from __future__ import annotations
 
 import secrets
 
+from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
+
+from .texte import url_http_sure
 
 from .constantes import (
     SEUIL_MOTS_FICHE_ASSOCIATION,
@@ -84,6 +88,15 @@ class Praticien(models.Model):
             self.formations, self.experience, self.modalites, self.tarifs, self.autres_infos,
         ]
         return " ".join(p for p in parts if p)
+
+    def clean(self):
+        if self.site_web and not url_http_sure(self.site_web):
+            raise ValidationError({"site_web": "Seules les adresses http ou https sont acceptées."})
+
+    def save(self, *args, **kwargs):
+        if self.site_web and not url_http_sure(self.site_web):
+            self.site_web = None
+        super().save(*args, **kwargs)
 
 
 class PraticienContact(models.Model):
@@ -220,6 +233,15 @@ class Association(models.Model):
     def texte_recherche(self) -> str:
         return " ".join(p for p in [self.description, self.age_public, self.adresse] if p)
 
+    def clean(self):
+        if self.site_web and not url_http_sure(self.site_web):
+            raise ValidationError({"site_web": "Seules les adresses http ou https sont acceptées."})
+
+    def save(self, *args, **kwargs):
+        if self.site_web and not url_http_sure(self.site_web):
+            self.site_web = None
+        super().save(*args, **kwargs)
+
 
 class SuggestionAssociation(models.Model):
     class Statut(models.TextChoices):
@@ -292,6 +314,15 @@ class Livre(models.Model):
     def __str__(self) -> str:
         return self.titre
 
+    def clean(self):
+        if self.lien and not url_http_sure(self.lien):
+            raise ValidationError({"lien": "Seules les adresses http ou https sont acceptées."})
+
+    def save(self, *args, **kwargs):
+        if self.lien and not url_http_sure(self.lien):
+            self.lien = None
+        super().save(*args, **kwargs)
+
 
 class SuggestionLivre(models.Model):
     class Statut(models.TextChoices):
@@ -355,6 +386,15 @@ class Video(models.Model):
 
     def __str__(self) -> str:
         return self.titre
+
+    def clean(self):
+        if self.url and not url_http_sure(self.url):
+            raise ValidationError({"url": "Seules les adresses http ou https sont acceptées."})
+
+    def save(self, *args, **kwargs):
+        if self.url and not url_http_sure(self.url):
+            self.url = None
+        super().save(*args, **kwargs)
 
 
 class Signalement(models.Model):
@@ -420,11 +460,21 @@ class SiteSetting(models.Model):
 
 
 class ConfirmationFiche(models.Model):
-    """Une confirmation par fiche et par IP, 30 jours."""
+    """Une confirmation par fiche et par empreinte d'IP, 30 jours. L'IP en clair n'est pas conservée."""
 
     praticien = models.ForeignKey(Praticien, on_delete=models.CASCADE)
-    ip = models.GenericIPAddressField()
+    ip_hash = models.CharField(max_length=64, default="")
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
-        unique_together = [("praticien", "ip")]
+        unique_together = [("praticien", "ip_hash")]
+
+
+class AdminTOTP(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="totp")
+    secret = models.CharField(max_length=64)
+    confirme = models.BooleanField(default=False)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    def __str__(self) -> str:
+        return f"2FA {self.user_id}"

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <title>{{ title }} — Annuaire TSA</title>
+  <link rel="stylesheet" href="/static/annuaire/site.css">
+</head>
+<body>
+  <main class="wrap page">
+    <div class="card">
+      <h1>Double authentification</h1>
+      {% if manquant %}
+        <p>Aucun second facteur n'est enregistré pour ce compte. Sur le serveur :</p>
+        <p><code>python manage.py activer_2fa NOM_DU_COMPTE</code></p>
+      {% else %}
+        <form method="post">
+          {% csrf_token %}
+          <label for="code">Code à 6 chiffres</label>
+          <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+          {% if erreur %}<p class="flash flash-error">{{ erreur }}</p>{% endif %}
+          <p><button type="submit">Valider</button></p>
+        </form>
+      {% endif %}
+    </div>
+  </main>
+</body>
+</html>

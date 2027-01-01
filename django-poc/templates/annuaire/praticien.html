@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load liens %}
 {% block content %}
 <article class="wrap page">
   <p><a href="/">← Annuaire</a></p>
@@ -10,7 +11,7 @@
       <p>Second lieu : {{ praticien.adresse2 }} {{ praticien.ville2 }} {% if praticien.departement2 %}({{ praticien.departement2 }}){% endif %}</p>
     {% endif %}
     {% if praticien.telephone %}<p>Téléphone : <a href="tel:{{ praticien.telephone }}">{{ praticien.telephone }}</a></p>{% endif %}
-    {% if praticien.site_web %}<p>Site : <a href="{{ praticien.site_web }}" rel="noopener noreferrer">{{ praticien.site_web }}</a></p>{% endif %}
+    {% if praticien.site_web|lien_http %}<p>Site : <a href="{{ praticien.site_web|lien_http }}" rel="noopener noreferrer">{{ praticien.site_web }}</a></p>{% endif %}
     {% if praticien.adeli %}<p>Identifiant : {{ praticien.adeli }}</p>{% endif %}
     {% if praticien.ages %}<p>Public : {{ praticien.ages_affichage }}</p>{% endif %}
     {% if praticien.delai %}<p>Délai : {{ praticien.delai }}</p>{% endif %}
@@ -43,10 +44,9 @@
     <p class="muted">L'adresse du praticien n'est jamais affichée. Le message lui est transmis par courriel.</p>
     <form method="post" action="/praticien/{{ praticien.id }}/contact">
       {% csrf_token %}
-      {{ contact_form.hp }}
-      {{ contact_form.started }}
+      {{ contact_form.jeton_temps }}
       {{ contact_form.non_field_errors }}
-      <p class="hp"><label>Ne pas remplir {{ contact_form.hp }}</label></p>
+      <p class="hp"><label>Ne pas remplir {{ contact_form.adresse_complement }}</label></p>
       <label>{{ contact_form.nom.label }} {{ contact_form.nom }}</label>
       {{ contact_form.nom.errors }}
       <label>{{ contact_form.email.label }} {{ contact_form.email }}</label>

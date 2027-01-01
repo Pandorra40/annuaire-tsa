@@ -71,6 +71,20 @@ def email_valide(valeur: str) -> bool:
     return bool(EMAIL_RE.match(valeur)) and len(valeur) <= 254
 
 
+def url_http_sure(url: str | None) -> str | None:
+    """URL http(s) affichable, ou None. N'ajoute pas de schéma : une valeur déjà stockée doit être sûre."""
+    if not url:
+        return None
+    brut = str(url).strip()
+    try:
+        parsed = urlparse(brut)
+    except ValueError:
+        return None
+    if parsed.scheme in {"http", "https"} and parsed.netloc:
+        return brut
+    return None
+
+
 def normaliser_url(url: str | None) -> str | None:
     if not url:
         return None

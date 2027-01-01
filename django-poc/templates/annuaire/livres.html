@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load liens %}
 {% block content %}
 <section class="hero"><div class="wrap">
   <h1>Livres</h1>
@@ -15,7 +16,7 @@
       <h2>{{ livre.titre }}</h2>
       <p>{{ livre.auteur }}{% if livre.annee %} · {{ livre.annee }}{% endif %}{% if livre.categorie %} · {{ livre.categorie }}{% endif %}</p>
       {% if livre.description %}<p>{{ livre.description }}</p>{% endif %}
-      {% if livre.lien %}<p><a href="{{ livre.lien }}" rel="noopener noreferrer">Lien</a></p>{% endif %}
+      {% if livre.lien|lien_http %}<p><a href="{{ livre.lien|lien_http }}" rel="noopener noreferrer">Lien</a></p>{% endif %}
     </article>
   {% empty %}
     <div class="card"><p>Aucun livre ne correspond.</p></div>

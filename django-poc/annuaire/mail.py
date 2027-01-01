@@ -5,7 +5,7 @@ from django.core.mail import EmailMessage
 
 
 def envoyer_message_praticien(*, destinataire: str, nom: str, email_visiteur: str, message: str, praticien_id: int, token: str, praticien_nom: str) -> None:
-    lien = f"{settings.PUBLIC_BASE_URL}/api/contact?desactiver={token}"
+    lien = f"{settings.PUBLIC_BASE_URL}/desactivation-contact#{token}"
     fiche = f"{settings.PUBLIC_BASE_URL}/praticien/{praticien_id}"
     corps = f"""Bonjour,
 

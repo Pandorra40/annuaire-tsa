@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import time
+import hashlib
 from datetime import timedelta
 
 from django.conf import settings
@@ -12,6 +12,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from .anti_spam import formulaire_trop_rapide, jeton_formulaire
 from .constantes import (
     AGES_OPTIONS,
     PAGE_SIZE,
@@ -109,7 +110,7 @@ def fiche_praticien(request: HttpRequest, id: int) -> HttpResponse:
     praticien = get_object_or_404(_publies(), pk=id)
     contact_form = None
     if praticien.contact_actif():
-        contact_form = ContactPraticienForm(initial={"started": int(time.time())})
+        contact_form = ContactPraticienForm(initial={"jeton_temps": jeton_formulaire()})
     return render(
         request,
         "annuaire/praticien.html",
@@ -126,11 +127,14 @@ def confirmer_praticien(request: HttpRequest, id: int) -> HttpResponse:
     praticien = get_object_or_404(_publies(), pk=id)
     if trop_de_requetes(request, "confirmation", 20, 3600):
         return reponse_429()
-    ip = client_ip(request)
+    ConfirmationFiche.objects.filter(created_at__lt=timezone.now() - timedelta(days=30)).delete()
+    empreinte = hashlib.sha256(f"{settings.SECRET_KEY}:{client_ip(request)}".encode()).hexdigest()
     depuis = timezone.now() - timedelta(days=30)
-    deja = ConfirmationFiche.objects.filter(praticien=praticien, ip=ip, created_at__gte=depuis).exists()
+    deja = ConfirmationFiche.objects.filter(praticien=praticien, ip_hash=empreinte, created_at__gte=depuis).exists()
     if not deja:
-        ConfirmationFiche.objects.update_or_create(praticien=praticien, ip=ip, defaults={"created_at": timezone.now()})
+        ConfirmationFiche.objects.update_or_create(
+            praticien=praticien, ip_hash=empreinte, defaults={"created_at": timezone.now()}
+        )
         praticien.confirmations = praticien.confirmations + 1
         praticien.derniere_confirmation = timezone.now()
         praticien.save(update_fields=["confirmations", "derniere_confirmation"])
@@ -149,11 +153,7 @@ def contact_praticien(request: HttpRequest, id: int) -> HttpResponse:
         return reponse_429()
     form = ContactPraticienForm(request.POST)
     if form.is_valid():
-        if form.cleaned_data.get("hp"):
-            messages.success(request, "Message envoyé.")
-            return redirect(f"/praticien/{praticien.id}")
-        started = int(form.cleaned_data.get("started") or 0)
-        if int(time.time()) - started < 3:
+        if form.cleaned_data.get("adresse_complement") or formulaire_trop_rapide(form.cleaned_data.get("jeton_temps") or ""):
             messages.success(request, "Message envoyé.")
             return redirect(f"/praticien/{praticien.id}")
         contact = praticien.contact
@@ -311,7 +311,7 @@ def _suggestion_post(request, form_class, succes_url, limite_action):
         return reponse_429(), None
     form = form_class(request.POST)
     if form.is_valid():
-        if form.cleaned_data.get("hp"):
+        if form.cleaned_data.get("adresse_complement") or formulaire_trop_rapide(form.cleaned_data.get("jeton_temps") or ""):
             return redirect(succes_url), form
         if trop_de_requetes(request, limite_action, 5, 3600):
             return reponse_429(), form
@@ -356,7 +356,7 @@ def suggerer(request: HttpRequest) -> HttpResponse:
             messages.success(request, "Suggestion enregistrée. Elle sera relue avant publication.")
             return redirect("/suggerer?ok=1")
     else:
-        form = SuggestionPraticienForm()
+        form = SuggestionPraticienForm(initial={"jeton_temps": jeton_formulaire()})
     return render(
         request,
         "annuaire/suggerer.html",
@@ -388,7 +388,7 @@ def suggerer_association(request: HttpRequest) -> HttpResponse:
             messages.success(request, "Suggestion enregistrée. Elle sera relue avant publication.")
             return redirect("/associations/suggerer?ok=1")
     else:
-        form = SuggestionAssociationForm()
+        form = SuggestionAssociationForm(initial={"jeton_temps": jeton_formulaire()})
     return render(
         request,
         "annuaire/suggerer_association.html",
@@ -403,6 +403,9 @@ def suggerer_livre(request: HttpRequest) -> HttpResponse:
             return reponse_429()
         form = SuggestionLivreForm(request.POST)
         if form.is_valid():
+            if form.cleaned_data.get("adresse_complement") or formulaire_trop_rapide(form.cleaned_data.get("jeton_temps") or ""):
+                messages.success(request, "Suggestion enregistrée. Elle sera relue avant publication.")
+                return redirect("/ressources/livres/suggerer?ok=1")
             if trop_de_requetes(request, "suggestion_livre", 5, 3600):
                 return reponse_429()
             SuggestionLivre.objects.create(
@@ -417,7 +420,7 @@ def suggerer_livre(request: HttpRequest) -> HttpResponse:
             messages.success(request, "Suggestion enregistrée. Elle sera relue avant publication.")
             return redirect("/ressources/livres/suggerer?ok=1")
     else:
-        form = SuggestionLivreForm()
+        form = SuggestionLivreForm(initial={"jeton_temps": jeton_formulaire()})
     return render(
         request,
         "annuaire/suggerer_livre.html",
@@ -434,7 +437,7 @@ def signaler(request: HttpRequest) -> HttpResponse:
             return reponse_429()
         form = SignalementForm(request.POST, association=asso)
         if form.is_valid():
-            if form.cleaned_data.get("hp"):
+            if form.cleaned_data.get("adresse_complement") or formulaire_trop_rapide(form.cleaned_data.get("jeton_temps") or ""):
                 messages.success(request, "Signalement enregistré.")
                 return redirect("/signaler?ok=1")
             praticien = association = None
@@ -454,7 +457,7 @@ def signaler(request: HttpRequest) -> HttpResponse:
             messages.success(request, "Signalement enregistré. Merci.")
             return redirect("/signaler?ok=1")
     else:
-        form = SignalementForm(association=asso)
+        form = SignalementForm(association=asso, initial={"jeton_temps": jeton_formulaire()})
     return render(
         request,
         "annuaire/signaler.html",
@@ -484,6 +487,18 @@ def page_simple(template: str, title: str, noindex: bool = False):
         return render(request, template, {"title": title, "noindex": noindex, **extra})
 
     return view
+
+
+@require_http_methods(["GET", "POST"])
+def desactivation_contact(request: HttpRequest) -> HttpResponse:
+    """Le jeton arrive dans le fragment (#), jamais dans la query journalisée."""
+    if request.method == "GET":
+        return render(
+            request,
+            "annuaire/desactivation.html",
+            {"etat": "fragment", "token": "", "noindex": True, "title": "Formulaire de contact"},
+        )
+    return api_contact(request)
 
 
 @require_http_methods(["GET", "POST"])

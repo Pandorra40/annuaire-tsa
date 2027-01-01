@@ -24,12 +24,14 @@ jobs:
       DJANGO_SECRET_KEY: ci-only-not-for-production
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,testserver
       DJANGO_ADMIN_PATH: gestion-interne
+      DJANGO_ANTI_SPAM_AGE_MIN: "0"
+      DJANGO_ADMIN_2FA: "0"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Installer les dépendances figées
-        run: pip install -r requirements.txt
+      - name: Installer les dépendances verrouillées
+        run: pip install --require-hashes -r requirements.lock
       - name: Tests
         run: python manage.py test tests

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load liens %}
 {% block content %}
 <section class="hero"><div class="wrap">
   <h1>Vidéos et chaînes</h1>
@@ -14,7 +15,7 @@
   <h2>Chaînes</h2>
   {% for v in chaines %}
     <article class="card">
-      <h3><a href="{{ v.url }}" rel="noopener noreferrer">{{ v.titre }}</a></h3>
+      <h3>{% if v.url|lien_http %}<a href="{{ v.url|lien_http }}" rel="noopener noreferrer">{{ v.titre }}</a>{% else %}{{ v.titre }}{% endif %}</h3>
       <p>{{ v.chaine }}</p>
       <p>{{ v.pourquoi }}</p>
     </article>

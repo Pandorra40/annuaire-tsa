@@ -3,7 +3,10 @@ from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
+from annuaire.anti_spam import jeton_formulaire
 from annuaire.fts import rebuild_fts
+from annuaire.models import AdminTOTP
+from annuaire.totp import code_totp
 from annuaire.models import (
     Association,
     Livre,
@@ -154,6 +157,7 @@ class FormulairesTests(TestCase):
                 "telephone": "03 00 00 00 00",
                 "ages": ["Enfant"],
                 "adeli": "12345678901",
+                "jeton_temps": jeton_formulaire(),
             },
         )
         self.assertEqual(r.status_code, 302)
@@ -186,7 +190,8 @@ class FormulairesTests(TestCase):
                 "telephone": "03 00 00 00 00",
                 "ages": ["Enfant"],
                 "adeli": "12345678901",
-                "hp": "spam",
+                "adresse_complement": "spam",
+                "jeton_temps": jeton_formulaire(),
             },
         )
         self.assertEqual(r.status_code, 302)
@@ -195,19 +200,27 @@ class FormulairesTests(TestCase):
     def test_signalement(self):
         r = self.client.post(
             f"/signaler?id={self.p.id}",
-            {"id": str(self.p.id), "motif": "Doublon", "detail": "Cette fiche semble en double avec une autre."},
+            {
+                "id": str(self.p.id),
+                "motif": "Doublon",
+                "detail": "Cette fiche semble en double avec une autre.",
+                "jeton_temps": jeton_formulaire(),
+            },
         )
         self.assertEqual(r.status_code, 302)
         self.assertEqual(Signalement.objects.count(), 1)
 
     def test_suggestion_livre(self):
-        r = self.client.post("/ressources/livres/suggerer", {"titre": "Titre démo", "auteur": "Auteur"})
+        r = self.client.post(
+            "/ressources/livres/suggerer",
+            {"titre": "Titre démo", "auteur": "Auteur", "jeton_temps": jeton_formulaire()},
+        )
         self.assertEqual(r.status_code, 302)
 
     def test_suggestion_association(self):
         r = self.client.post(
             "/associations/suggerer",
-            {"nom": "Asso test", "ville": "Lyon", "departement": "69"},
+            {"nom": "Asso test", "ville": "Lyon", "departement": "69", "jeton_temps": jeton_formulaire()},
         )
         self.assertEqual(r.status_code, 302)
 
@@ -236,7 +249,7 @@ class ContactEmailTests(TestCase):
                 "nom": "Parent Demo",
                 "email": "parent@example.org",
                 "message": "Bonjour, je souhaite un rendez-vous.",
-                "started": str(int(time.time()) - 10),
+                "jeton_temps": jeton_formulaire(),
             },
         )
         self.assertEqual(r.status_code, 302)
@@ -365,3 +378,127 @@ class ImportDumpTests(TestCase):
         rows = list(iter_inserts(sql))
         self.assertEqual(rows[0][0], "praticiens")
         self.assertEqual(rows[0][2][0][1], "Camille 'Exemple")
+
+    def test_vider_et_import_dans_une_transaction(self):
+        from django.core.management import call_command
+        from io import StringIO
+        import tempfile
+        from pathlib import Path
+
+        _praticien(nom="Avant import", adeli="10000000077")
+        sql = (
+            "INSERT INTO `praticiens` (`id`, `nom`, `type`, `ville`, `departement`, `telephone`, `statut`) "
+            "VALUES (42, 'Apres import', 'Psychologue', 'Lyon', '69', '04 00 00 00 42', 'publie');\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            chemin = Path(tmp) / "dump.sql"
+            chemin.write_text(sql, encoding="utf-8")
+            call_command("importer_mysql", dump=str(chemin), vider=True, stdout=StringIO())
+        self.assertFalse(Praticien.objects.filter(nom="Avant import").exists())
+        self.assertTrue(Praticien.objects.filter(nom="Apres import").exists())
+
+
+class DurcissementTests(TestCase):
+    def setUp(self):
+        call_command("createcachetable")
+
+    def test_url_javascript_non_rendue(self):
+        p = _praticien(site_web="javascript:alert(1)", telephone="04 00 00 00 08", adeli="10000000008")
+        p.refresh_from_db()
+        self.assertFalse(p.site_web)
+        r = self.client.get(f"/praticien/{p.id}")
+        self.assertNotContains(r, "javascript:")
+
+    def test_signalement_fiche_masquee_refuse(self):
+        cachee = _praticien(nom="Cachee", statut=Praticien.Statut.MASQUEE, adeli="10000000009")
+        r = self.client.post(
+            "/signaler",
+            {
+                "id": str(cachee.id),
+                "motif": "Doublon",
+                "detail": "Cette fiche semble en double avec une autre.",
+                "jeton_temps": jeton_formulaire(),
+            },
+        )
+        self.assertEqual(r.status_code, 404)
+        self.assertEqual(Signalement.objects.count(), 0)
+
+    def test_jeton_absent_ne_cree_pas_de_suggestion(self):
+        r = self.client.post(
+            "/suggerer",
+            {
+                "nom": "Sans jeton",
+                "type": "Psychologue",
+                "ville": "Lille",
+                "departement": "59",
+                "telephone": "03 00 00 00 00",
+                "ages": ["Enfant"],
+                "adeli": "12345678901",
+            },
+        )
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(SuggestionPraticien.objects.count(), 0)
+
+    def test_sauvegarde_sqlite(self):
+        import sqlite3
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source.sqlite3"
+            src = sqlite3.connect(source)
+            src.execute("PRAGMA journal_mode=WAL")
+            src.execute("CREATE TABLE t (id INTEGER)")
+            src.execute("INSERT INTO t VALUES (1)")
+            src.commit()
+            cible = Path(tmp) / "copie.sqlite3"
+            dst = sqlite3.connect(cible)
+            src.backup(dst)
+            dst.close()
+            src.close()
+            relu = sqlite3.connect(cible)
+            self.assertEqual(relu.execute("SELECT id FROM t").fetchone()[0], 1)
+            relu.close()
+
+    @override_settings(ADMIN_2FA_OBLIGATOIRE=True)
+    def test_admin_exige_le_second_facteur(self):
+        User = get_user_model()
+        user = User.objects.create_superuser("admin2fa", "a@example.org", "MotDePasseLong1!")
+        secret = "JBSWY3DPEHPK3PXP"
+        AdminTOTP.objects.create(user=user, secret=secret, confirme=True)
+        self.client.login(username="admin2fa", password="MotDePasseLong1!")
+        r = self.client.get("/gestion-interne/")
+        self.assertEqual(r.status_code, 302)
+        self.assertIn("/gestion-interne/2fa", r.url)
+        mauvais = self.client.post("/gestion-interne/2fa", {"code": "000000"})
+        self.assertContains(mauvais, "Code incorrect")
+        ok = self.client.post("/gestion-interne/2fa", {"code": code_totp(secret)})
+        self.assertEqual(ok.status_code, 302)
+        admin = self.client.get("/gestion-interne/")
+        self.assertEqual(admin.status_code, 200)
+
+    @override_settings(
+        ADMIN_ALLOWED_CIDRS=["100.64.0.20/32"],
+        BEHIND_PROXY=True,
+        TRUSTED_PROXY_CIDRS=["100.64.0.10/32"],
+    )
+    def test_admin_via_npm_et_netbird(self):
+        # Le conteneur voit l'IP NetBird du VPS ; NPMplus pose l'IP NetBird du poste admin.
+        refuse = self.client.get(
+            "/gestion-interne/login/",
+            REMOTE_ADDR="100.64.0.10",
+            HTTP_X_REAL_IP="203.0.113.9",
+        )
+        self.assertEqual(refuse.status_code, 403)
+        ok = self.client.get(
+            "/gestion-interne/login/",
+            REMOTE_ADDR="100.64.0.10",
+            HTTP_X_REAL_IP="100.64.0.20",
+        )
+        self.assertEqual(ok.status_code, 200)
+        usurpe = self.client.get(
+            "/gestion-interne/login/",
+            REMOTE_ADDR="203.0.113.9",
+            HTTP_X_REAL_IP="100.64.0.20",
+        )
+        self.assertEqual(usurpe.status_code, 403)

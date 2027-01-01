@@ -20,7 +20,7 @@ def _escape_fts_token(jeton: str) -> str | None:
 
 def _match_ids(table: str, terme: str) -> list[int] | None:
     """None = pas de filtre. Liste (éventuellement vide) = ids correspondants, ordre bm25."""
-    q = (terme or "").strip()
+    q = (terme or "").strip()[:120]
     if not q:
         return None
     jetons = [_escape_fts_token(j) for j in jetons_recherche(q)]

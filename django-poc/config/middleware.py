@@ -55,6 +55,8 @@ class SecurityHeadersMiddleware:
         )
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        if "Server" in response.headers:
+            del response.headers["Server"]
         return response
 
 
@@ -91,6 +93,31 @@ class AdminLoginRateLimitMiddleware:
             if trop_de_requetes(request, "auth_login", 10, 900):
                 return reponse_429()
         return self.get_response(request)
+
+
+class AdminTOTPMiddleware:
+    """Après le mot de passe, exige le code TOTP avant d'ouvrir l'admin."""
+
+    def __init__(self, get_response: Callable):
+        self.get_response = get_response
+        base = "/" + settings.ADMIN_PATH.strip("/")
+        self.prefix = base
+        self.libres = {base + "/login", base + "/login/", base + "/2fa", base + "/2fa/"}
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        if not getattr(settings, "ADMIN_2FA_OBLIGATOIRE", False):
+            return self.get_response(request)
+        path = request.path
+        if not (path == self.prefix or path.startswith(self.prefix + "/")):
+            return self.get_response(request)
+        if path.rstrip("/") in {p.rstrip("/") for p in self.libres} or path.startswith(self.prefix + "/login"):
+            return self.get_response(request)
+        user = getattr(request, "user", None)
+        if user is None or not user.is_authenticated or not user.is_staff:
+            return self.get_response(request)
+        if request.session.get("admin_2fa_ok") == user.pk:
+            return self.get_response(request)
+        return redirect("/" + settings.ADMIN_PATH.strip("/") + "/2fa")
 
 
 class StripTrailingSlashMiddleware:

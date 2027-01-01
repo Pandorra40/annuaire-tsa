@@ -3,8 +3,10 @@ from django.contrib import admin
 from django.urls import path, re_path
 
 from annuaire import views
+from annuaire.views_2fa import admin_2fa
 
 urlpatterns = [
+    path(f"{settings.ADMIN_PATH}/2fa", admin_2fa, name="admin_2fa"),
     path(f"{settings.ADMIN_PATH}/", admin.site.urls),
     path("", views.accueil, name="accueil"),
     path("praticien/<int:id>", views.fiche_praticien, name="praticien"),
@@ -33,6 +35,7 @@ urlpatterns = [
     re_path(r"^recherche/.*", views.redirect_recherche),
     path("stats", views.redirect_stats),
     path("api/contact", views.api_contact, name="api_contact"),
+    path("desactivation-contact", views.desactivation_contact, name="desactivation_contact"),
     path("robots.txt", views.robots),
     path("sitemap.xml", views.sitemap),
 ]

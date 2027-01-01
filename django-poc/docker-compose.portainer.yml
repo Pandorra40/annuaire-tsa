@@ -1,0 +1,88 @@
+# À coller dans l'éditeur de stack Portainer. Pas de `build:` : l'éditeur web
+# ne construit pas l'image. Construire d'abord sur le Dell T330 :
+#   docker build -t annuaire-tsa-django-poc:local /chemin/django-poc
+services:
+  annuaire:
+    image: annuaire-tsa-django-poc:local
+    container_name: annuaire-tsa-django-poc
+    restart: unless-stopped
+    read_only: true
+    user: "10001:10001"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 128
+    mem_limit: 512m
+    cpus: 1.0
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    volumes:
+      - sqlite_data:/data
+    ports:
+      - "${DJANGO_BIND_IP}:8000:8000"
+    environment:
+      DJANGO_DEBUG: "0"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS}
+      DJANGO_ADMIN_PATH: ${DJANGO_ADMIN_PATH}
+      DJANGO_ADMIN_ALLOWED_CIDRS: ${DJANGO_ADMIN_ALLOWED_CIDRS}
+      DJANGO_TRUSTED_PROXY_CIDRS: ${DJANGO_TRUSTED_PROXY_CIDRS}
+      DJANGO_BEHIND_PROXY: "1"
+      DJANGO_ADMIN_2FA: "1"
+      DJANGO_HSTS_SECONDS: "31536000"
+      DJANGO_PUBLIC_BASE_URL: ${DJANGO_PUBLIC_BASE_URL}
+      DJANGO_EMAIL_BACKEND: django.core.mail.backends.smtp.EmailBackend
+      DJANGO_EMAIL_HOST: ${DJANGO_EMAIL_HOST}
+      DJANGO_EMAIL_PORT: ${DJANGO_EMAIL_PORT}
+      DJANGO_EMAIL_HOST_USER: ${DJANGO_EMAIL_HOST_USER}
+      DJANGO_EMAIL_HOST_PASSWORD: ${DJANGO_EMAIL_HOST_PASSWORD}
+      DJANGO_EMAIL_USE_TLS: "1"
+      DJANGO_DEFAULT_FROM_EMAIL: ${DJANGO_DEFAULT_FROM_EMAIL}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/robots.txt')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  sauvegarde:
+    image: annuaire-tsa-django-poc:local
+    container_name: annuaire-tsa-django-sauvegarde
+    restart: unless-stopped
+    read_only: true
+    user: "10001:10001"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 64
+    mem_limit: 128m
+    cpus: 0.25
+    depends_on:
+      - annuaire
+    volumes:
+      - sqlite_data:/data
+      - sqlite_backups:/backups
+    environment:
+      DJANGO_DEBUG: "0"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS}
+      DJANGO_ADMIN_PATH: ${DJANGO_ADMIN_PATH}
+      DJANGO_ADMIN_ALLOWED_CIDRS: ${DJANGO_ADMIN_ALLOWED_CIDRS}
+      DJANGO_EMAIL_HOST_USER: ${DJANGO_EMAIL_HOST_USER}
+    entrypoint: ["/bin/sh", "/app/docker/sauvegarde.sh"]
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+volumes:
+  sqlite_data:
+  sqlite_backups:

@@ -1,14 +1,15 @@
 {{ form.non_field_errors }}
 {% for field in form %}
-  {% if field.name != "hp" and field.name != "started" %}
+  {% if field.name != "adresse_complement" and field.name != "jeton_temps" %}
     <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
     {{ field }}
     {{ field.errors }}
   {% endif %}
 {% endfor %}
-{% if form.hp %}
+{% if form.adresse_complement %}
   <div class="hp" aria-hidden="true">
-    <label for="{{ form.hp.id_for_label }}">Ne pas remplir</label>
-    {{ form.hp }}
+    <label for="{{ form.adresse_complement.id_for_label }}">Ne pas remplir</label>
+    {{ form.adresse_complement }}
   </div>
 {% endif %}
+{% if form.jeton_temps %}{{ form.jeton_temps }}{% endif %}

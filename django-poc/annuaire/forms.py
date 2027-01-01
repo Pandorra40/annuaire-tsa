@@ -24,7 +24,8 @@ from .texte import email_valide, normaliser_url, strip_html
 
 
 class HoneypotForm(forms.Form):
-    hp = forms.CharField(required=False, widget=forms.HiddenInput)
+    adresse_complement = forms.CharField(required=False, widget=forms.HiddenInput)
+    jeton_temps = forms.CharField(required=False, widget=forms.HiddenInput)
 
 
 class SuggestionPraticienForm(HoneypotForm):
@@ -51,13 +52,13 @@ class SuggestionPraticienForm(HoneypotForm):
     )
     adeli = forms.CharField(max_length=20, required=False, label="RPPS / ADELI / SIRET / FINESS")
     fait_bilans = forms.BooleanField(required=False, label="Réalise des bilans")
-    types_intervention = forms.CharField(required=False, widget=forms.Textarea, label="Types d'intervention")
-    bilans = forms.CharField(required=False, widget=forms.Textarea, label="Bilans")
-    formations = forms.CharField(required=False, widget=forms.Textarea, label="Formations")
-    experience = forms.CharField(required=False, widget=forms.Textarea, label="Expérience")
-    modalites = forms.CharField(required=False, widget=forms.Textarea, label="Modalités")
-    tarifs = forms.CharField(required=False, widget=forms.Textarea, label="Tarifs")
-    autres_infos = forms.CharField(required=False, widget=forms.Textarea, label="Autres informations")
+    types_intervention = forms.CharField(required=False, max_length=4000, widget=forms.Textarea, label="Types d'intervention")
+    bilans = forms.CharField(required=False, max_length=4000, widget=forms.Textarea, label="Bilans")
+    formations = forms.CharField(required=False, max_length=4000, widget=forms.Textarea, label="Formations")
+    experience = forms.CharField(required=False, max_length=4000, widget=forms.Textarea, label="Expérience")
+    modalites = forms.CharField(required=False, max_length=4000, widget=forms.Textarea, label="Modalités")
+    tarifs = forms.CharField(required=False, max_length=4000, widget=forms.Textarea, label="Tarifs")
+    autres_infos = forms.CharField(required=False, max_length=4000, widget=forms.Textarea, label="Autres informations")
     contact_auteur = forms.EmailField(required=False, label="Votre e-mail (facultatif, non publié)")
 
     def clean_site_web(self):
@@ -129,7 +130,7 @@ class SuggestionAssociationForm(HoneypotForm):
         return data
 
 
-class SuggestionLivreForm(forms.Form):
+class SuggestionLivreForm(HoneypotForm):
     titre = forms.CharField(max_length=200, label="Titre")
     auteur = forms.CharField(max_length=100, label="Auteur")
     annee = forms.IntegerField(required=False, min_value=1900, max_value=2100, label="Année")
@@ -183,7 +184,6 @@ class ContactPraticienForm(HoneypotForm):
     nom = forms.CharField(max_length=100, label="Votre nom")
     email = forms.EmailField(label="Votre e-mail")
     message = forms.CharField(max_length=2000, widget=forms.Textarea, label="Message")
-    started = forms.IntegerField(widget=forms.HiddenInput)
 
     def clean_email(self):
         email = (self.cleaned_data.get("email") or "").strip()
