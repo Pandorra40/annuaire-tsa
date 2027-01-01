@@ -2,41 +2,28 @@
 
 from __future__ import annotations
 
-import ipaddress
 from typing import Callable
 
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse, HttpResponseForbidden
 from django.shortcuts import redirect
 
-
-def _client_ip(request: HttpRequest) -> str:
-    """IP du visiteur. X-Real-IP n'est lu que derrière un proxy de confiance."""
-    peer = request.META.get("REMOTE_ADDR") or ""
-    if settings.BEHIND_PROXY:
-        real = (request.META.get("HTTP_X_REAL_IP") or "").strip()
-        if real:
-            return real
-        forwarded = (request.META.get("HTTP_X_FORWARDED_FOR") or "").split(",")[0].strip()
-        if forwarded:
-            return forwarded
-    return peer
+from config.client_ip import client_ip, ip_dans_cidrs, pair_de_confiance
 
 
-def _ip_allowed(ip: str, cidrs: list[str]) -> bool:
-    if not cidrs:
-        return True
-    try:
-        adresse = ipaddress.ip_address(ip)
-    except ValueError:
-        return False
-    for cidr in cidrs:
-        try:
-            if adresse in ipaddress.ip_network(cidr, strict=False):
-                return True
-        except ValueError:
-            continue
-    return False
+class TrustedProxyHeadersMiddleware:
+    """Retire les en-têtes proxy si le pair n'est pas un reverse proxy de confiance."""
+
+    def __init__(self, get_response: Callable):
+        self.get_response = get_response
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        if not pair_de_confiance(request):
+            request.META.pop("HTTP_X_FORWARDED_PROTO", None)
+            request.META.pop("HTTP_X_FORWARDED_HOST", None)
+            request.META.pop("HTTP_X_FORWARDED_FOR", None)
+            request.META.pop("HTTP_X_REAL_IP", None)
+        return self.get_response(request)
 
 
 class SecurityHeadersMiddleware:
@@ -47,7 +34,6 @@ class SecurityHeadersMiddleware:
         response = self.get_response(request)
         admin_prefix = "/" + settings.ADMIN_PATH.strip("/")
         admin = request.path == admin_prefix or request.path.startswith(admin_prefix + "/")
-        # L'admin Django s'appuie encore sur des styles et scripts inline.
         script = "script-src 'self' 'unsafe-inline'" if admin else "script-src 'self'"
         style = "style-src 'self' 'unsafe-inline'" if admin else "style-src 'self'"
         response.headers.setdefault(
@@ -82,8 +68,28 @@ class AdminNetworkMiddleware:
     def __call__(self, request: HttpRequest) -> HttpResponse:
         path = request.path
         if path == self.prefix or path.startswith(self.prefix + "/"):
-            if not _ip_allowed(_client_ip(request), settings.ADMIN_ALLOWED_CIDRS):
+            cidrs = settings.ADMIN_ALLOWED_CIDRS
+            if not cidrs:
+                if settings.ADMIN_RESEAU_OBLIGATOIRE:
+                    return HttpResponseForbidden("Accès à l'administration refusé depuis ce réseau.")
+            elif not ip_dans_cidrs(client_ip(request), cidrs):
                 return HttpResponseForbidden("Accès à l'administration refusé depuis ce réseau.")
+        return self.get_response(request)
+
+
+class AdminLoginRateLimitMiddleware:
+    """Limite les POST de connexion admin, comme le site Nuxt (10 / 15 min)."""
+
+    def __init__(self, get_response: Callable):
+        self.get_response = get_response
+        self.login_path = "/" + settings.ADMIN_PATH.strip("/") + "/login/"
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        if request.method == "POST" and request.path.rstrip("/") == self.login_path.rstrip("/"):
+            from annuaire.ratelimit import reponse_429, trop_de_requetes
+
+            if trop_de_requetes(request, "auth_login", 10, 900):
+                return reponse_429()
         return self.get_response(request)
 
 
@@ -107,8 +113,6 @@ class StripTrailingSlashMiddleware:
             cible = path.rstrip("/")
             if request.META.get("QUERY_STRING"):
                 cible = f"{cible}?{request.META['QUERY_STRING']}"
-            from django.shortcuts import redirect
-
             return redirect(cible, permanent=True)
         return self.get_response(request)
 
@@ -127,7 +131,6 @@ class MaintenanceMiddleware:
 
         try:
             actif = SiteSetting.get("maintenance_actif") == "1"
-            message = SiteSetting.get("maintenance_message")
         except Exception:
             return self.get_response(request)
 
@@ -147,7 +150,6 @@ class MaintenanceMiddleware:
             response.status_code = 302
 
         response["Retry-After"] = "3600"
-        request.maintenance_message = message  # unused, page reads DB
         return response
 
     def _bypass(self, path: str, request: HttpRequest) -> bool:

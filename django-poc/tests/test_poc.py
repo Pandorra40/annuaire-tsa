@@ -90,6 +90,7 @@ class PagesPubliquesTests(TestCase):
         self.assertEqual(self.client.get("/ressources").status_code, 301)
         self.assertEqual(self.client.get("/couts").status_code, 301)
         self.assertEqual(self.client.get("/recherche").status_code, 301)
+        self.assertEqual(self.client.get("/stats").status_code, 404)
         r = self.client.get("/suggerer/")
         self.assertEqual(r.status_code, 301)
         self.assertEqual(r.url, "/suggerer")
@@ -97,7 +98,8 @@ class PagesPubliquesTests(TestCase):
     def test_robots_sitemap(self):
         robots = self.client.get("/robots.txt")
         self.assertEqual(robots.status_code, 200)
-        self.assertContains(robots, "Disallow: /gestion-interne")
+        self.assertNotContains(robots, "gestion-interne")
+        self.assertContains(robots, "Disallow: /signaler")
         sitemap = self.client.get("/sitemap.xml")
         self.assertEqual(sitemap.status_code, 200)
         self.assertContains(sitemap, f"/praticien/{self.p.id}")
@@ -285,6 +287,46 @@ class AdminAccesTests(TestCase):
     def test_admin_autorise_reseau(self):
         r = self.client.get("/gestion-interne/login/", REMOTE_ADDR="127.0.0.1")
         self.assertEqual(r.status_code, 200)
+
+    @override_settings(
+        ADMIN_ALLOWED_CIDRS=["10.0.0.0/8"],
+        BEHIND_PROXY=True,
+        TRUSTED_PROXY_CIDRS=["192.0.2.0/24"],
+    )
+    def test_admin_ignore_x_real_ip_usurpe(self):
+        r = self.client.get(
+            "/gestion-interne/login/",
+            REMOTE_ADDR="127.0.0.1",
+            HTTP_X_REAL_IP="10.1.2.3",
+        )
+        self.assertEqual(r.status_code, 403)
+
+    @override_settings(
+        ADMIN_ALLOWED_CIDRS=["10.0.0.0/8"],
+        BEHIND_PROXY=True,
+        TRUSTED_PROXY_CIDRS=["127.0.0.1/32"],
+    )
+    def test_admin_accepte_x_real_ip_du_proxy(self):
+        r = self.client.get(
+            "/gestion-interne/login/",
+            REMOTE_ADDR="127.0.0.1",
+            HTTP_X_REAL_IP="10.1.2.3",
+        )
+        self.assertEqual(r.status_code, 200)
+
+    def test_login_admin_limite(self):
+        for _ in range(10):
+            self.client.post(
+                "/gestion-interne/login/",
+                {"username": "adminpoc", "password": "faux"},
+                REMOTE_ADDR="127.0.0.1",
+            )
+        r = self.client.post(
+            "/gestion-interne/login/",
+            {"username": "adminpoc", "password": "faux"},
+            REMOTE_ADDR="127.0.0.1",
+        )
+        self.assertEqual(r.status_code, 429)
 
     def test_publication_suggestion_admin(self):
         s = SuggestionPraticien.objects.create(

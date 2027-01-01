@@ -2,6 +2,6 @@
 # asgiref, sqlparse (Django) ; argon2-cffi-bindings, cffi, pycparser (Argon2) ;
 # packaging (gunicorn).
 Django==5.2.20
-gunicorn==23.0.0
+gunicorn==27.0.1
 argon2-cffi==25.1.0
 whitenoise==6.12.0

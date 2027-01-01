@@ -50,6 +50,7 @@ Image durcie : utilisateur non root (`10001`), rootfs en lecture seule, volume u
 ```bash
 cd django-poc
 export DJANGO_SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_urlsafe(50))')"
+export DJANGO_ADMIN_ALLOWED_CIDRS=127.0.0.1/32
 docker compose up --build
 ```
 
@@ -59,6 +60,7 @@ Dans Portainer : coller `docker-compose.yml`, créer les variables d’environne
 - `DJANGO_BEHIND_PROXY=1`
 - `DJANGO_HSTS_SECONDS=31536000` une fois HTTPS en place
 - `DJANGO_ADMIN_ALLOWED_CIDRS` = plage NetBird (ex. `100.64.0.0/10`)
+- `DJANGO_TRUSTED_PROXY_CIDRS` = IP du reverse proxy (NPM / réseau Docker), sinon les en-têtes client sont ignorés
 - `DJANGO_ADMIN_PATH` = chemin non standard
 - SMTP réel si le formulaire de contact doit partir
 
@@ -116,7 +118,7 @@ Les chemins du site Nuxt sont conservés, sans slash final :
 | `/apropos`, `/contact`, `/mentions`, `/donnees-praticiens`, `/remerciements` | Pages éditoriales (texte condensé) |
 | `/couts` | 301 vers `/remerciements` |
 | `/recherche`, `/recherche/**` | 301 vers `/` |
-| `/stats` | 301 vers l’admin Django |
+| `/stats` | 404 (ne révèle pas le chemin d’admin) |
 | `/maintenance` | Mode maintenance (réglage `maintenance_actif`) |
 | `/api/contact?desactiver=` | Désactivation du formulaire (GET = confirmation, POST = action) |
 | `/robots.txt`, `/sitemap.xml` | SEO |
@@ -178,7 +180,7 @@ Dépendances directes : **4**
 | Paquet | Rôle |
 |---|---|
 | Django 5.2.20 LTS | Framework, ORM, admin, auth, mail, CSRF |
-| gunicorn 23.0.0 | Serveur WSGI |
+| gunicorn 27.0.1 | Serveur WSGI |
 | argon2-cffi 25.1.0 | Hash Argon2 (recommandé Django) |
 | whitenoise 6.12.0 | Fichiers statiques sans nginx dans le conteneur |
 
@@ -194,13 +196,15 @@ Django 5.2 LTS : support sécurité jusqu’en avril 2028. Django 6.2 LTS est pr
 
 - `DEBUG` faux par défaut ; `SECRET_KEY` obligatoire hors debug
 - `ALLOWED_HOSTS` obligatoire, joker interdit
-- Admin sur chemin configurable ; middleware CIDR
+- Admin sur chemin configurable ; middleware CIDR obligatoire hors DEBUG
+- `X-Real-IP` / `X-Forwarded-*` lus seulement si `REMOTE_ADDR` est dans `DJANGO_TRUSTED_PROXY_CIDRS`
+- Connexion admin limitée à 10 POST / 15 min / IP
 - Cookies session / CSRF : HttpOnly, SameSite Strict, Secure hors debug
-- Proxy : `X-Forwarded-Proto` seulement si `DJANGO_BEHIND_PROXY=1`
+- Proxy : `X-Forwarded-Proto` seulement derrière un proxy de confiance
 - SQLite hors racine web, WAL, `foreign_keys=ON`
 - Conteneur non root, rootfs lecture seule, `cap_drop: ALL`, `no-new-privileges`
 
-Limites : WhiteNoise et gunicorn restent dans le processus applicatif. En production, NPM + CrowdSec restent la porte d’entrée. Le POC n’a pas encore le journal d’échecs de connexion ni le rate-limit fichier de l’app Nuxt (cache Django à la place).
+Limites : WhiteNoise et gunicorn restent dans le processus applicatif. En production, NPM + CrowdSec restent la porte d’entrée. Le journal d’échecs de connexion et la 2FA ne sont pas encore repris. NPM doit écraser `X-Real-IP` avec l’adresse réelle du visiteur.
 
 ## Risques et questions ouvertes
 

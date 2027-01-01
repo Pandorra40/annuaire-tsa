@@ -17,14 +17,16 @@ services:
     volumes:
       - sqlite_data:/data
     ports:
-      - "8000:8000"
+      # En production, publier uniquement sur l'IP NetBird, pas sur 0.0.0.0.
+      - "127.0.0.1:8000:8000"
     environment:
       DJANGO_DEBUG: "0"
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Définir DJANGO_SECRET_KEY}
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
       DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-http://localhost:8000}
       DJANGO_ADMIN_PATH: ${DJANGO_ADMIN_PATH:-gestion-interne}
-      DJANGO_ADMIN_ALLOWED_CIDRS: ${DJANGO_ADMIN_ALLOWED_CIDRS:-}
+      DJANGO_ADMIN_ALLOWED_CIDRS: ${DJANGO_ADMIN_ALLOWED_CIDRS:?Définir la plage NetBird d'administration}
+      DJANGO_TRUSTED_PROXY_CIDRS: ${DJANGO_TRUSTED_PROXY_CIDRS:-}
       DJANGO_BEHIND_PROXY: ${DJANGO_BEHIND_PROXY:-1}
       DJANGO_HSTS_SECONDS: ${DJANGO_HSTS_SECONDS:-0}
       DJANGO_PUBLIC_BASE_URL: ${DJANGO_PUBLIC_BASE_URL:-http://localhost:8000}

@@ -439,9 +439,9 @@ def signaler(request: HttpRequest) -> HttpResponse:
                 return redirect("/signaler?ok=1")
             praticien = association = None
             if asso:
-                association = get_object_or_404(Association, pk=cible_id)
+                association = get_object_or_404(Association, pk=cible_id, statut=Association.Statut.PUBLIE)
             else:
-                praticien = get_object_or_404(Praticien, pk=cible_id)
+                praticien = get_object_or_404(Praticien, pk=cible_id, statut=Praticien.Statut.PUBLIE)
             Signalement.objects.create(
                 praticien=praticien,
                 praticien_nom=praticien.nom if praticien else None,
@@ -505,7 +505,6 @@ def api_contact(request: HttpRequest) -> HttpResponse:
 def robots(request: HttpRequest) -> HttpResponse:
     lignes = [
         "User-agent: *",
-        f"Disallow: /{settings.ADMIN_PATH}",
         "Disallow: /signaler",
         "Disallow: /stats",
         "Sitemap: " + settings.PUBLIC_BASE_URL + "/sitemap.xml",
@@ -543,9 +542,11 @@ def sitemap(request: HttpRequest) -> HttpResponse:
     for a in Association.objects.filter(statut=Association.Statut.PUBLIE):
         if not a.noindex():
             urls.append(f"/association/{a.id}")
+    from xml.sax.saxutils import escape
+
     body = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for u in urls:
-        body.append(f"  <url><loc>{base}{u}</loc></url>")
+        body.append(f"  <url><loc>{escape(base + u)}</loc></url>")
     body.append("</urlset>")
     return HttpResponse("\n".join(body), content_type="application/xml; charset=utf-8")
 
@@ -563,7 +564,7 @@ def redirect_recherche(request, reste=""):
 
 
 def redirect_stats(request):
-    return redirect(f"/{settings.ADMIN_PATH}/", permanent=True)
+    raise Http404()
 
 
 def handler404(request, exception):

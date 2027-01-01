@@ -52,6 +52,14 @@ if not ADMIN_PATH or ADMIN_PATH == "admin":
     ADMIN_PATH = ADMIN_PATH or "gestion-interne"
 
 ADMIN_ALLOWED_CIDRS = _env_list("DJANGO_ADMIN_ALLOWED_CIDRS")
+# Figé au chargement : le runner de tests Django passe ensuite DEBUG à False.
+ADMIN_RESEAU_OBLIGATOIRE = not DEBUG
+if ADMIN_RESEAU_OBLIGATOIRE and not ADMIN_ALLOWED_CIDRS:
+    raise RuntimeError(
+        "DJANGO_ADMIN_ALLOWED_CIDRS est obligatoire hors DEBUG (ex. plage NetBird 100.64.0.0/10)."
+    )
+
+TRUSTED_PROXY_CIDRS = _env_list("DJANGO_TRUSTED_PROXY_CIDRS")
 
 PUBLIC_BASE_URL = _env("DJANGO_PUBLIC_BASE_URL", "http://localhost:8000").rstrip("/")
 
@@ -72,6 +80,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "config.middleware.TrustedProxyHeadersMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "config.middleware.SecurityHeadersMiddleware",
@@ -80,6 +89,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "config.middleware.AdminLoginRateLimitMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "config.middleware.MaintenanceMiddleware",

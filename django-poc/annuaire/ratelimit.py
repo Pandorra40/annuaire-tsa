@@ -5,21 +5,18 @@ from __future__ import annotations
 from django.core.cache import cache
 from django.http import HttpRequest, HttpResponse
 
-
-def client_ip(request: HttpRequest) -> str:
-    from django.conf import settings
-
-    peer = request.META.get("REMOTE_ADDR") or "0.0.0.0"
-    if getattr(settings, "BEHIND_PROXY", False):
-        real = (request.META.get("HTTP_X_REAL_IP") or "").strip()
-        if real:
-            return real
-    return peer
+from config.client_ip import client_ip
 
 
 def trop_de_requetes(request: HttpRequest, action: str, max_hits: int, fenetre: int) -> bool:
     ip = client_ip(request)
-    cle = f"rl:{action}:{ip}"
+    if _depasse(f"rl:{action}:{ip}", max_hits, fenetre):
+        return True
+    # Plafond global : un attaquant qui change d'IP ne doit pas contourner la limite.
+    return _depasse(f"rl:{action}:global", max_hits * 20, fenetre)
+
+
+def _depasse(cle: str, max_hits: int, fenetre: int) -> bool:
     n = cache.get(cle)
     if n is None:
         cache.set(cle, 1, fenetre)
@@ -35,3 +32,6 @@ def trop_de_requetes(request: HttpRequest, action: str, max_hits: int, fenetre: 
 
 def reponse_429() -> HttpResponse:
     return HttpResponse("Trop de tentatives. Réessayez plus tard.", status=429, content_type="text/plain; charset=utf-8")
+
+
+__all__ = ["client_ip", "trop_de_requetes", "reponse_429"]

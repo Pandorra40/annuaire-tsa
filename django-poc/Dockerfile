@@ -23,6 +23,7 @@ RUN chmod 755 /entrypoint.sh \
     && DJANGO_SECRET_KEY=collectstatic-only \
        DJANGO_ALLOWED_HOSTS=localhost \
        DJANGO_ADMIN_PATH=gestion-interne \
+       DJANGO_ADMIN_ALLOWED_CIDRS=127.0.0.1/32 \
        python manage.py collectstatic --noinput \
     && chown -R app:app /app/staticfiles
 
